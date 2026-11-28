@@ -12,6 +12,9 @@ export const metadata = { title: 'Pregled · Uspomena' };
 
 const DAY_MS = 86_400_000;
 
+/** UC-89: the warning bar starts 30 days before the automatic deletion. */
+const deletionIsNear = (purgeAt: Date): boolean => purgeAt.getTime() - Date.now() <= 30 * DAY_MS;
+
 /** Calendar days from today (Europe/Belgrade) to the event date. */
 const daysUntil = (date: string): number =>
   Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${businessDate()}T00:00:00Z`)) / DAY_MS);
@@ -58,7 +61,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         : t('dashboard.celebrationPassed');
 
   // UC-89: from 30 days before the automatic deletion a warning bar links to the download.
-  const purgeSoon = !event.purgedAt && event.purgeAt.getTime() - Date.now() <= 30 * DAY_MS;
+  const purgeSoon = !event.purgedAt && deletionIsNear(event.purgeAt);
   const retentionBar = event.purgedAt
     ? {
         text: t('dashboard:retention.deleted', { date: formatDate(businessDate(event.purgedAt), locale) }),
