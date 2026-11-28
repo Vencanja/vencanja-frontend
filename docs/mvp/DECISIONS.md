@@ -14,6 +14,13 @@ Three decisions taken at the start of M2 (recorded so they are not silently chan
 
 Evidence: 8 integration tests against the local stack — missing/invalid token `401`, seeded couple profile `200`, profile created for a brand-new auth user `201` (then deleted), deactivated profile `401 accountDisabled`, and a token issued before `tokens_valid_after` `401 sessionExpired`.
 
+## 2026-11-28 — M7: landing page (UC-01)
+
+- Ported the demo landing page (nav, hero, invitation art, feature cards) to `apps/web/app/page.tsx`. "Napravi nalog" → `/registracija`; "Isprobaj demo" → `NEXT_PUBLIC_DEMO_URL`; "Pogledaj kao gost" and the nav guest link → `${NEXT_PUBLIC_DEMO_URL}/i/demo-jelena`. Without a demo URL those links are hidden instead of broken.
+- Copy changes from the demo: no demo/superadmin credentials; the "Ili potpuno unikatno" (custom design) card and "order a poster" in the big-album card are removed because they are cut features.
+- The copy lives in `locales/{sr,en,ru}/landing.json`, imported only by the server page (not an i18next namespace), so it does not grow the guest first-load JS.
+- The landing DoD item stays open until the demo is deployed separately and the links are checked on Preview.
+
 ## 2026-11-28 — M7: guest first-load JS
 
 - Next 16 `next build` no longer prints route sizes, so `npm run measure:first-load [baseUrl]` fetches pages from a running production server (local `next start` or a Preview) and sums the gzip size of every `<script src>`; it exits 1 when `/i/:token` exceeds 250 KB.

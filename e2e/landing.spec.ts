@@ -16,8 +16,16 @@ test.describe('landing page', () => {
     expect(response.status()).toBe(200);
     expect(response.headers()['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Uspomena');
+    await expect(page.getByRole('link', { name: 'Uspomena' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Album koji prave vaši gosti.');
     await expect(page.getByTestId('api-health')).toHaveText(/API: ok \(v[\d.]+\)/);
+    // UC-01 (M7): "Napravi nalog" leads to signup; the cut "custom design" card is gone.
+    await expect(page.getByRole('link', { name: 'Napravi nalog' })).toHaveAttribute('href', '/registracija');
+    await expect(page.getByRole('link', { name: 'Prijava' })).toHaveAttribute('href', '/login');
+    await expect(page.getByText('Ili potpuno unikatno')).toHaveCount(0);
+    // Without NEXT_PUBLIC_DEMO_URL (local), the demo links are hidden rather than broken.
+    if (!process.env.NEXT_PUBLIC_DEMO_URL)
+      await expect(page.getByRole('link', { name: 'Isprobaj demo' })).toHaveCount(0);
   });
 
   // M3: `/i/[token]` is the DB-backed personal invitation (seeded guest `seedguest001`).
