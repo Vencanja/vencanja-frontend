@@ -154,6 +154,7 @@ export const sendPhotoNotifications = async (
   now: Date = new Date(),
 ): Promise<NotificationResult> => {
   const event = await ownedEvent(profileId, eventId);
+  if (event.purgedAt) throw new ApiProblem(409, 'eventArchived');
   if (!isGalleryOpen(event, now)) throw new ApiProblem(409, 'galleryClosed');
 
   const db = getDb();

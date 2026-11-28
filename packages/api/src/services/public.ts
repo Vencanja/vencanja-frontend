@@ -11,6 +11,7 @@ import {
 import { and, count, eq } from 'drizzle-orm';
 
 import { getDb } from '../db/client.ts';
+import { ApiProblem } from '../errors.ts';
 import { events, guests, photoSubscribers, photos } from '../db/schema.ts';
 import type { EventRow } from './events.ts';
 import type { GuestRow } from './guests.ts';
@@ -28,6 +29,8 @@ export type PublicWedding = {
   city: string;
   invitation: EventRow['invitation'];
   settings: { allowGeneralUpload: boolean };
+  /** SYS-9: the data was deleted after the retention period. */
+  archived: boolean;
   gallery: { open: boolean; mode: EventRow['settings']['galleryOpen']; opensAt: string | null; viaQr: boolean };
 };
 
@@ -43,8 +46,9 @@ export const toPublicWedding = (event: EventRow, now: Date = new Date()): Public
   city: event.city,
   invitation: event.invitation,
   settings: { allowGeneralUpload: event.settings.allowGeneralUpload },
+  archived: Boolean(event.purgedAt),
   gallery: {
-    open: isGalleryOpen(event, now),
+    open: !event.purgedAt && isGalleryOpen(event, now),
     mode: event.settings.galleryOpen,
     opensAt: galleryOpensAt(event),
     viaQr: Boolean(event.settings.galleryViaQr),
@@ -91,6 +95,8 @@ export const toPublicGuest = (guest: GuestRow): PublicGuest => ({
  */
 export type PublicGallery = {
   open: boolean;
+  /** SYS-9: archived events show no gallery. */
+  archived: boolean;
   mode: EventRow['settings']['galleryOpen'];
   opensAt: string | null;
   total: number;
@@ -115,8 +121,13 @@ export const publicGalleryFor = async (
   query: GalleryQuery = {},
   now: Date = new Date(),
 ): Promise<PublicGallery> => {
-  const open = isGalleryOpen(event, now);
-  const base = { open, mode: event.settings.galleryOpen, opensAt: galleryOpensAt(event) };
+  const open = !event.purgedAt && isGalleryOpen(event, now);
+  const base = {
+    open,
+    archived: Boolean(event.purgedAt),
+    mode: event.settings.galleryOpen,
+    opensAt: galleryOpensAt(event),
+  };
   if (!open) return { ...base, total: 0, nextCursor: null, photos: [] };
 
   const where = and(eq(photos.eventId, event.id), eq(photos.status, 'approved'), categoryFilter(query.category));
@@ -241,6 +252,7 @@ export const addPhotoSubscriber = async (
   input: { email?: unknown; name?: unknown },
   locale: Language,
 ): Promise<string> => {
+  if (event.purgedAt) throw new ApiProblem(409, 'eventArchived');
   const email = emailOf(input.email);
   const name = typeof input.name === 'string' ? input.name.trim().slice(0, MAX_NAME_LENGTH) : '';
   await getDb()

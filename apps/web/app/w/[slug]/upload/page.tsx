@@ -35,6 +35,7 @@ export default async function QrUploadRoute({ params }: PageProps) {
           partner1: wedding.partner1,
           partner2: wedding.partner2,
           allowGeneralUpload: wedding.settings.allowGeneralUpload,
+          archived: wedding.archived,
           gallery: wedding.gallery,
         }}
       />

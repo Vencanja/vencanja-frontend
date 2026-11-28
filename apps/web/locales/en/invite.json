@@ -203,5 +203,9 @@
     "title": "{{names}} – invitation",
     "description": "A digital invitation with every detail and RSVP."
   },
-  "backToHome": "Back to home"
+  "backToHome": "Back to home",
+  "archived": {
+    "title": "This event has been archived",
+    "text": "Photos, guests and messages were deleted when the retention period ended."
+  }
 }

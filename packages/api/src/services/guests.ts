@@ -16,6 +16,7 @@ import { randomInt } from 'node:crypto';
 import { and, asc, eq } from 'drizzle-orm';
 
 import { getDb } from '../db/client.ts';
+import { assertNotArchived } from './events.ts';
 import { events, guests } from '../db/schema.ts';
 
 export type GuestRow = typeof guests.$inferSelect;
@@ -125,6 +126,7 @@ export type CreateGuestInput = {
 
 /** `POST /weddings/:id/guests` (UC-17, UC-18). */
 export const createGuest = async (eventId: string, input: CreateGuestInput): Promise<GuestRow> => {
+  await assertNotArchived(eventId);
   const companions = parseCompanions(input.companions, input.maxPersons);
   const side = sideOf(input.side);
 
@@ -159,6 +161,7 @@ export type ImportGuestInput = {
  * `maxPersons > 1` becomes an open companion allowance.
  */
 export const importGuests = async (eventId: string, input: unknown): Promise<GuestRow[]> => {
+  await assertNotArchived(eventId);
   if (!Array.isArray(input)) throw new RuleViolation('badRequest');
   if (input.length > MAX_IMPORT_ROWS) throw new RuleViolation('tooManyGuests');
 

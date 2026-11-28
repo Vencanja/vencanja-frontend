@@ -14,6 +14,15 @@ Three decisions taken at the start of M2 (recorded so they are not silently chan
 
 Evidence: 8 integration tests against the local stack — missing/invalid token `401`, seeded couple profile `200`, profile created for a brand-new auth user `201` (then deleted), deactivated profile `401 accountDisabled`, and a token issued before `tokens_valid_after` `401 sessionExpired`.
 
+## 2026-11-28 — M6: archived state (SYS-9)
+
+- **API:** after the purge, `PublicWedding` and `PublicGallery` carry `archived: true`, and the gallery is closed with no photos. New guests, imports, QR uploads, QR "notify me" and photo notifications answer `409 eventArchived` (new sr/en/ru message). Organizer settings stay editable, but no data comes back (SYS-9 is irreversible).
+- **Guest pages:** the QR upload page (`/w/:slug/upload`) and the QR gallery (`/w/:slug/galerija`) show "Ovaj događaj je arhiviran" and explain that the data was deleted after the retention period.
+- **Deviation — personal links:** SPEC says personal links also show "archived". But SYS-9 deletes the guest rows, and with them the personal tokens, so an old `/i/<token>` link can't be matched to its event any more. It shows the normal "invitation not found" page. Keeping a token tombstone only for this message would retain personal data longer than the retention period says, so I didn't add one. The QR links, which the organizer printed for the event, still show the archived state.
+- **Organizer:** every `/app` page shows "Podaci su obrisani <date>" (Belgrade date) above the content. The dashboard keeps only the 30-day "deletion is near" bar.
+
+Evidence: 1 integration test (after a real purge: `archived` on the wedding and the gallery, the personal link `404`, and `409 eventArchived` for QR upload, QR notify, guest create, import and notifications); 2 component tests (the archived upload page without the file input, the archived gallery). Existing fixtures gained the `archived` field the API now returns.
+
 ## 2026-11-28 — M6: daily cron (SYS-9, SYS-10 lean, SYS-11, rate limits)
 
 `/api/cron/daily` accepts `GET` (Vercel Cron) and `POST` (manual runs, the documented local `curl`), with `Authorization: Bearer $CRON_SECRET`. The secret is compared in constant time, and the route answers `401` when no secret is configured. `?now=` injects the time except in production (an invalid value is `422`). `dev:bootstrap`/`dev:reset` now write a random local `CRON_SECRET` to `.env.local`. The response is a summary `{ now, warned, warningFailed, purged, staleUploads, rateLimitRows }`.

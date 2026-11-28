@@ -62,14 +62,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   // UC-89: from 30 days before the automatic deletion a warning bar links to the download.
   const purgeSoon = !event.purgedAt && deletionIsNear(event.purgeAt);
-  const retentionBar = event.purgedAt
-    ? {
-        text: t('dashboard:retention.deleted', { date: formatDate(businessDate(event.purgedAt), locale) }),
-        link: false,
-      }
-    : purgeSoon
-      ? { text: t('dashboard:retention.soon', { date: formatDate(businessDate(event.purgeAt), locale) }), link: true }
-      : null;
+  const retentionBar = purgeSoon
+    ? { text: t('dashboard:retention.soon', { date: formatDate(businessDate(event.purgeAt), locale) }), link: true }
+    : null;
 
   return (
     <div className="stack" style={{ '--gap': '24px', maxWidth: 720 } as React.CSSProperties}>

@@ -11,6 +11,7 @@ import { and, eq, ne } from 'drizzle-orm';
 import { getDb } from '../db/client.ts';
 import { events, type EventSettings, type InvitationDesign } from '../db/schema.ts';
 import { env } from '../env.ts';
+import { ApiProblem } from '../errors.ts';
 
 export type EventRow = typeof events.$inferSelect;
 
@@ -43,6 +44,19 @@ export const purgeAtFor = (eventDate: string, retentionMonths: number): Date => 
   const next = new Date(`${eventDate}T00:00:00Z`);
   next.setUTCMonth(next.getUTCMonth() + retentionMonths);
   return belgradeMidnight(next);
+};
+
+/**
+ * SYS-9: after the purge the event is archived — nothing new can be added to it
+ * (guests, photos, QR subscriptions, notifications).
+ */
+export const assertNotArchived = async (eventId: string): Promise<void> => {
+  const [event] = await getDb()
+    .select({ purgedAt: events.purgedAt })
+    .from(events)
+    .where(eq(events.id, eventId))
+    .limit(1);
+  if (event?.purgedAt) throw new ApiProblem(409, 'eventArchived');
 };
 
 /**

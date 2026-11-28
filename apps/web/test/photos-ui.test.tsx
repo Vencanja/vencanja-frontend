@@ -255,6 +255,16 @@ describe('GalleryPage (UC-14, UC-67 – UC-69)', () => {
     expect(mockedFetch).toHaveBeenLastCalledWith('/api/public/weddings/ana-i-marko/notify', expect.anything());
   });
 
+  it('shows the archived message for a purged event', async () => {
+    mockedFetch.mockResolvedValue(
+      json({
+        gallery: { open: false, archived: true, mode: 'now', opensAt: null, total: 0, nextCursor: null, photos: [] },
+      }),
+    );
+    withProvider(<GalleryPage slug="ana-i-marko" names="Ana & Marko" invitation={null} />);
+    expect(await screen.findByRole('heading', { name: 'Ovaj događaj je arhiviran' })).toBeInTheDocument();
+  });
+
   it('reports an unavailable gallery', async () => {
     mockedFetch.mockResolvedValue(json({ message: 'Galerija je dostupna samo preko ličnog linka.' }, 403));
     withProvider(<GalleryPage slug="x" names="Ana" invitation={null} />);

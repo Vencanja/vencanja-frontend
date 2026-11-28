@@ -205,5 +205,9 @@
     "title": "{{names}} – pozivnica",
     "description": "Digitalna pozivnica sa svim detaljima i potvrdom dolaska."
   },
-  "backToHome": "Na početnu"
+  "backToHome": "Na početnu",
+  "archived": {
+    "title": "Ovaj događaj je arhiviran",
+    "text": "Fotografije, gosti i poruke su obrisani po isteku roka čuvanja."
+  }
 }

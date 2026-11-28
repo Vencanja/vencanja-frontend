@@ -247,6 +247,39 @@ describe('/api/cron/daily', () => {
     expect((await eventOf(owner)).purgedAt?.toISOString()).toBe(now.toISOString());
   });
 
+  it('archives the event: QR pages report it, and nothing new can be added (SYS-9)', async () => {
+    setEmailSenderForTests(recordingEmailSender());
+    const owner = await setup();
+    const slug = (await eventOf(owner)).slug;
+    await call(`/api/weddings/${owner.eventId}`, 'PATCH', { settings: { galleryOpen: 'now' } }, owner.token);
+    await getDb()
+      .update(events)
+      .set({ purgeAt: new Date(Date.now() - 60_000) })
+      .where(eq(events.id, owner.eventId));
+    await cron(new Date());
+
+    const wedding = (await (await call(`/api/public/weddings/${slug}`, 'GET')).json()).wedding;
+    expect(wedding).toMatchObject({ archived: true, gallery: { open: false } });
+    const gallery = (await (await call(`/api/public/weddings/${slug}/gallery`, 'GET')).json()).gallery;
+    expect(gallery).toMatchObject({ archived: true, open: false, photos: [] });
+    // The personal link's guest row is gone (SYS-9), so it is simply not found.
+    expect((await call(`/api/public/invitations/${owner.guestToken}`, 'GET')).status).toBe(404);
+
+    const blocked = [
+      await call(`/api/public/weddings/${slug}/uploads`, 'POST', {
+        files: [{ name: 'a.jpg', type: 'image/jpeg', size: 10 }],
+      }),
+      await call(`/api/public/weddings/${slug}/notify`, 'POST', { email: unique('late') }),
+      await call(`/api/weddings/${owner.eventId}/guests`, 'POST', { name: 'Kasni gost' }, owner.token),
+      await call(`/api/weddings/${owner.eventId}/guests/import`, 'POST', { guests: [{ name: 'X' }] }, owner.token),
+      await call(`/api/weddings/${owner.eventId}/photo-notifications`, 'POST', undefined, owner.token),
+    ];
+    for (const response of blocked) {
+      expect(response.status).toBe(409);
+      expect((await response.json()).code).toBe('eventArchived');
+    }
+  });
+
   it('follows a later event date: the old deletion time no longer purges (recalculation)', async () => {
     setEmailSenderForTests(recordingEmailSender());
     const owner = await setup();

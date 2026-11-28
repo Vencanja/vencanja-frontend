@@ -197,6 +197,7 @@ describe('InvitationExperience (UC-58 – UC-64)', () => {
         wedding={{
           ...wedding,
           settings: { allowGeneralUpload: true },
+          archived: false,
           gallery: { open: false, mode: 'after_wedding', opensAt: '2027-06-13', viaQr: true },
         }}
       />,
