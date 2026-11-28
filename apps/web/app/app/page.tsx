@@ -57,8 +57,34 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         ? t('dashboard.weddingPassed')
         : t('dashboard.celebrationPassed');
 
+  // UC-89: from 30 days before the automatic deletion a warning bar links to the download.
+  const purgeSoon = !event.purgedAt && event.purgeAt.getTime() - Date.now() <= 30 * DAY_MS;
+  const retentionBar = event.purgedAt
+    ? {
+        text: t('dashboard:retention.deleted', { date: formatDate(businessDate(event.purgedAt), locale) }),
+        link: false,
+      }
+    : purgeSoon
+      ? { text: t('dashboard:retention.soon', { date: formatDate(businessDate(event.purgeAt), locale) }), link: true }
+      : null;
+
   return (
     <div className="stack" style={{ '--gap': '24px', maxWidth: 720 } as React.CSSProperties}>
+      {retentionBar ? (
+        <div
+          className="row between"
+          role="status"
+          data-testid="retention-bar"
+          style={{ padding: '12px 16px', borderRadius: 12, background: '#FFF7E6', border: '1px solid #F0DDB0' }}
+        >
+          <span className="small">{retentionBar.text}</span>
+          {retentionBar.link ? (
+            <a className="btn btn-sm btn-primary" href="/app/fotografije">
+              {t('dashboard:retention.download')}
+            </a>
+          ) : null}
+        </div>
+      ) : null}
       <section className="card stack" style={{ '--gap': '10px' } as React.CSSProperties}>
         {welcome ? <p className="muted small">{t('dashboard.welcome')}</p> : null}
         <p className="eyebrow">{wedding.type === 'wedding' ? t('onboarding.wedding') : t('onboarding.celebration')}</p>

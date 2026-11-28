@@ -184,6 +184,46 @@ describe('PATCH /api/admin/accounts/:id (UC-73, UC-75)', () => {
     expect(oldEmailSignIn).toBeNull();
   });
 
+  it('sets retention and the storage limit (UC-88) and keeps purge_at consistent (SYS-9)', async () => {
+    const token = await superadmin();
+    const createdAccount = await (
+      await admin('POST', '/accounts', token, eventDraft({ email: unique('retention'), password, date: '2027-07-01' }))
+    ).json();
+    const id = createdAccount.account.id as string;
+    expect(createdAccount.account.wedding).toMatchObject({ retentionMonths: 3, storageLimitBytes: 50_000_000 });
+
+    for (const [field, value, code] of [
+      ['retentionMonths', 0, 'retentionRange'],
+      ['retentionMonths', 61, 'retentionRange'],
+      ['retentionMonths', 2.5, 'retentionRange'],
+      ['storageLimitMb', 0, 'storageLimitRange'],
+      ['storageLimitMb', 200_001, 'storageLimitRange'],
+      ['storageLimitMb', 'mnogo', 'storageLimitRange'],
+    ] as const) {
+      const invalid = await admin('PATCH', `/accounts/${id}`, token, { [field]: value });
+      expect(invalid.status, `${field}=${value}`).toBe(422);
+      expect((await invalid.json()).code).toBe(code);
+    }
+
+    // A warning already sent is reset when the deletion date moves later.
+    await getDb().update(events).set({ purgeWarned30At: new Date() }).where(eq(events.ownerId, id));
+    const longer = await admin('PATCH', `/accounts/${id}`, token, { retentionMonths: 12, storageLimitMb: 2000 });
+    expect(longer.status).toBe(200);
+    const body = (await longer.json()).account.wedding;
+    expect(body).toMatchObject({ retentionMonths: 12, storageLimitBytes: 2_000_000_000 });
+    // 2027-07-01 + 12 months at 00:00 Europe/Belgrade (02:00 in summer).
+    expect(body.purgeAt).toBe('2028-06-30T22:00:00.000Z');
+    const [row] = await getDb().select().from(events).where(eq(events.ownerId, id));
+    expect(row?.purgeWarned30At).toBeNull();
+
+    // A purged event is irreversible: retention edits change nothing about purge_at/purged_at.
+    const purgedAt = new Date('2028-07-01T00:00:00Z');
+    await getDb().update(events).set({ purgedAt }).where(eq(events.ownerId, id));
+    const afterPurge = await (await admin('PATCH', `/accounts/${id}`, token, { retentionMonths: 24 })).json();
+    expect(afterPurge.account.wedding).toMatchObject({ retentionMonths: 12, purgeAt: '2028-06-30T22:00:00.000Z' });
+    expect(afterPurge.account.wedding.purgedAt).toBe(purgedAt.toISOString());
+  });
+
   it('deactivates and reactivates, ending sessions both ways (UC-75)', async () => {
     const token = await superadmin();
     const createdAccount = await (

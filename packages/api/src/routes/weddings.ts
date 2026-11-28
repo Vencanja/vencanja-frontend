@@ -5,7 +5,7 @@ import { Hono } from 'hono';
 import { getDb } from '../db/client.ts';
 import { events } from '../db/schema.ts';
 import { errorBody, type AppEnv } from '../http.ts';
-import { findEventForOwner, purgeAtFor, slugTakenByOther, toWeddingPayload } from '../services/events.ts';
+import { findEventForOwner, retentionChanges, slugTakenByOther, toWeddingPayload } from '../services/events.ts';
 import { parseWeddingPatch } from '../services/weddings.ts';
 
 /**
@@ -51,9 +51,7 @@ export const weddingRoutes = new Hono<AppEnv>()
       .update(events)
       .set({
         ...patch,
-        ...(patch.date !== undefined && patch.date !== event.date
-          ? { purgeAt: purgeAtFor(patch.date, event.retentionMonths) }
-          : {}),
+        ...(patch.date !== undefined ? retentionChanges(event, { date: patch.date }) : {}),
         updatedAt: new Date(),
       })
       .where(eq(events.id, event.id))

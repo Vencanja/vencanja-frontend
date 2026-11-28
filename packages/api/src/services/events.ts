@@ -45,6 +45,27 @@ export const purgeAtFor = (eventDate: string, retentionMonths: number): Date => 
   return belgradeMidnight(next);
 };
 
+/**
+ * `purge_at` after a date or retention change (SYS-9): recalculated from the new
+ * values; the 30-day warning is reset when the date moves later. A purged event is
+ * irreversible, so nothing changes for it.
+ */
+export const retentionChanges = (
+  event: Pick<EventRow, 'date' | 'retentionMonths' | 'purgeAt' | 'purgedAt'>,
+  next: { date?: string | undefined; retentionMonths?: number | undefined },
+): { purgeAt?: Date; purgeWarned30At?: null; retentionMonths?: number } => {
+  if (event.purgedAt) return {};
+  const date = next.date ?? event.date;
+  const months = next.retentionMonths ?? event.retentionMonths;
+  if (date === event.date && months === event.retentionMonths) return {};
+  const purgeAt = purgeAtFor(date, months);
+  return {
+    purgeAt,
+    ...(next.retentionMonths !== undefined ? { retentionMonths: months } : {}),
+    ...(purgeAt.getTime() > event.purgeAt.getTime() ? { purgeWarned30At: null } : {}),
+  };
+};
+
 /** Event type wording, in the UI language of the organizer (UC-81). */
 const HEADLINE: Record<Language, Record<'wedding' | 'celebration', string>> = {
   sr: { wedding: 'Venčavamo se', celebration: 'Proslavljamo' },

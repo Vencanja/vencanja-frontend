@@ -48,5 +48,10 @@
   "album": {
     "text": "{{count}} approved photos are already on the board as polaroids. Take a look, or ask us to make it for you.",
     "open": "Open big album"
+  },
+  "retention": {
+    "soon": "Data will be deleted on {{date}}. Download your photos.",
+    "download": "Download photos",
+    "deleted": "Data was deleted on {{date}}."
   }
 }

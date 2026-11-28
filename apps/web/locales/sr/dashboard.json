@@ -49,5 +49,10 @@
   "album": {
     "text": "{{count}} odobrenih fotografija je već na tabli kao polaroidi. Pogledajte ih ili zatražite da vam ga mi uradimo.",
     "open": "Otvori veliki album"
+  },
+  "retention": {
+    "soon": "Podaci se brišu {{date}}. Preuzmite svoje slike.",
+    "download": "Preuzmi slike",
+    "deleted": "Podaci su obrisani {{date}}."
   }
 }

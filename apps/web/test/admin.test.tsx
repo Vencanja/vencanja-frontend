@@ -40,6 +40,9 @@ const account = (overrides: Partial<Record<string, unknown>> = {}) => ({
     photoCount: 4,
     storageUsedBytes: 1000,
     storageLimitBytes: 50000000,
+    retentionMonths: 3,
+    purgeAt: '2027-09-11T22:00:00.000Z',
+    purgedAt: null as string | null,
   },
   ...overrides,
 });
@@ -126,6 +129,45 @@ describe('AccountsPage (UC-71 – UC-76)', () => {
 
     expect(await screen.findByText('generisan12')).toBeInTheDocument();
     expect(screen.getByText(adminCopy.credentials.createdTitle)).toBeInTheDocument();
+  });
+
+  it('shows storage and the deletion date and edits retention and the storage limit (UC-88)', async () => {
+    const purged = account({
+      id: 'acc-3',
+      email: 'staro@uspomena.test',
+      wedding: { ...account().wedding, id: 'wed-3', slug: 'staro', purgedAt: '2027-09-12T01:00:00.000Z' },
+    });
+    mockedFetch
+      .mockResolvedValueOnce(json({ accounts: [account(), purged] }))
+      .mockResolvedValueOnce(json({ account: account() }))
+      .mockResolvedValueOnce(json({ accounts: [account()] }));
+    render(<AccountsPage copy={adminCopy} appUrl="http://localhost:3000" />);
+
+    const usage = await screen.findAllByTestId('storage-usage');
+    expect(usage[0]).toHaveTextContent('0.0 / 50 MB');
+    const purge = screen.getAllByTestId('purge-date');
+    // purge_at 2027-09-11T22:00Z is 2027-09-12 00:00 in Belgrade.
+    expect(purge[0]).toHaveTextContent('2027-09-12');
+    expect(purge[1]).toHaveTextContent('Obrisano 2027-09-12');
+
+    await userEvent.click(screen.getAllByRole('button', { name: adminCopy.actions.edit })[0] as HTMLElement);
+    const form = screen.getByRole('dialog');
+    // The hint sits inside the label, so the accessible name starts with the field label.
+    const retention = within(form).getByRole('spinbutton', { name: /^Čuvanje podataka posle događaja/ });
+    const storage = within(form).getByRole('spinbutton', { name: /^Ograničenje prostora za slike/ });
+    expect(retention).toHaveValue(3);
+    expect(storage).toHaveValue(50);
+    await userEvent.clear(retention);
+    await userEvent.type(retention, '12');
+    await userEvent.clear(storage);
+    await userEvent.type(storage, '2000');
+    await userEvent.click(within(form).getByRole('button', { name: adminCopy.modal.save }));
+
+    await waitFor(() => expect(mockedFetch).toHaveBeenCalledTimes(3));
+    const [url, init] = mockedFetch.mock.calls[1] as [string, RequestInit];
+    expect(url).toBe('/api/admin/accounts/acc-1');
+    expect(init.method).toBe('PATCH');
+    expect(JSON.parse(String(init.body))).toMatchObject({ retentionMonths: 12, storageLimitMb: 2000 });
   });
 
   it('resets a password, deactivates and deletes after confirmation', async () => {

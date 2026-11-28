@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { formatPhone } from '@uspomena/shared';
+import { businessDate, formatPhone } from '@uspomena/shared';
 
 import { FormError } from '@/components/auth/AuthShell';
 import { Modal, ConfirmDialog } from '@/components/Modal';
@@ -22,6 +22,9 @@ type AdminWedding = {
   photoCount: number;
   storageUsedBytes: number;
   storageLimitBytes: number;
+  retentionMonths: number;
+  purgeAt: string;
+  purgedAt: string | null;
 };
 
 type AdminAccount = {
@@ -56,8 +59,11 @@ export type AdminCopy = {
     usage: string;
     status: string;
     lastLogin: string;
+    purge: string;
     actions: string;
   };
+  purgeDeleted: string;
+  storageUsage: string;
   type: { wedding: string; celebration: string };
   usage: string;
   status: { active: string; inactive: string };
@@ -83,6 +89,10 @@ export type AdminCopy = {
     email: string;
     phone: string;
     password: string;
+    retention: string;
+    retentionHint: string;
+    storage: string;
+    storageHint: string;
   };
   modal: {
     newTitle: string;
@@ -129,6 +139,8 @@ type Draft = {
   email: string;
   phone: string;
   password: string;
+  retentionMonths: string;
+  storageLimitMb: string;
 };
 
 const emptyDraft: Draft = {
@@ -140,6 +152,8 @@ const emptyDraft: Draft = {
   email: '',
   phone: '',
   password: '',
+  retentionMonths: '3',
+  storageLimitMb: '50',
 };
 
 const draftFor = (account: AdminAccount | null): Draft =>
@@ -153,6 +167,8 @@ const draftFor = (account: AdminAccount | null): Draft =>
         email: account.email,
         phone: account.phone,
         password: '',
+        retentionMonths: String(account.wedding.retentionMonths),
+        storageLimitMb: String(Math.round(account.wedding.storageLimitBytes / 1_000_000)),
       }
     : { ...emptyDraft, email: account?.email ?? '', phone: account?.phone ?? '' };
 
@@ -246,6 +262,10 @@ export function AccountsPage({ copy, appUrl }: { copy: AdminCopy; appUrl: string
       email: draft.email.trim(),
       phone: draft.phone,
       ...(draftAccount ? {} : { password: draft.password.trim() || undefined }),
+      // UC-88: only for an existing event; the API validates the ranges.
+      ...(draftAccount?.wedding
+        ? { retentionMonths: Number(draft.retentionMonths), storageLimitMb: Number(draft.storageLimitMb) }
+        : {}),
     };
     const response = await apiFetch(draftAccount ? `/api/admin/accounts/${draftAccount.id}` : '/api/admin/accounts', {
       method: draftAccount ? 'PATCH' : 'POST',
@@ -387,6 +407,7 @@ export function AccountsPage({ copy, appUrl }: { copy: AdminCopy; appUrl: string
                   <th>{copy.table.usage}</th>
                   <th>{copy.table.status}</th>
                   <th>{copy.table.lastLogin}</th>
+                  <th>{copy.table.purge}</th>
                   <th style={{ textAlign: 'right' }}>{copy.table.actions}</th>
                 </tr>
               </thead>
@@ -416,9 +437,20 @@ export function AccountsPage({ copy, appUrl }: { copy: AdminCopy; appUrl: string
                     </td>
                     <td className="small">{account.wedding?.date ?? '—'}</td>
                     <td className="small">
-                      {copy.usage
-                        .replace('{{guests}}', String(account.wedding?.guestCount ?? 0))
-                        .replace('{{photos}}', String(account.wedding?.photoCount ?? 0))}
+                      <div className="stack" style={{ '--gap': 0 } as React.CSSProperties}>
+                        <span>
+                          {copy.usage
+                            .replace('{{guests}}', String(account.wedding?.guestCount ?? 0))
+                            .replace('{{photos}}', String(account.wedding?.photoCount ?? 0))}
+                        </span>
+                        {account.wedding ? (
+                          <span className="muted" data-testid="storage-usage">
+                            {copy.storageUsage
+                              .replace('{{used}}', (account.wedding.storageUsedBytes / 1_000_000).toFixed(1))
+                              .replace('{{limit}}', String(Math.round(account.wedding.storageLimitBytes / 1_000_000)))}
+                          </span>
+                        ) : null}
+                      </div>
                     </td>
                     <td>
                       <span className={account.active ? 'badge badge-yes' : 'badge badge-no'}>
@@ -427,6 +459,13 @@ export function AccountsPage({ copy, appUrl }: { copy: AdminCopy; appUrl: string
                     </td>
                     <td className="small muted">
                       {account.lastLoginAt ? account.lastLoginAt.slice(0, 10) : copy.neverLoggedIn}
+                    </td>
+                    <td className="small" data-testid="purge-date">
+                      {!account.wedding
+                        ? '—'
+                        : account.wedding.purgedAt
+                          ? copy.purgeDeleted.replace('{{date}}', businessDate(new Date(account.wedding.purgedAt)))
+                          : businessDate(new Date(account.wedding.purgeAt))}
                     </td>
                     <td>
                       <div
@@ -705,6 +744,35 @@ function AccountModal({
           id="admin-account-phone"
           required
         />
+
+        {account?.wedding ? (
+          <div className="row" style={{ '--gap': '12px', alignItems: 'flex-start' } as React.CSSProperties}>
+            <label className="field grow">
+              <span>{copy.fields.retention}</span>
+              <input
+                className="input"
+                type="number"
+                min={1}
+                max={60}
+                value={draft.retentionMonths}
+                onChange={(e) => set({ retentionMonths: e.target.value })}
+              />
+              <span className="xs muted">{copy.fields.retentionHint}</span>
+            </label>
+            <label className="field grow">
+              <span>{copy.fields.storage}</span>
+              <input
+                className="input"
+                type="number"
+                min={1}
+                max={200000}
+                value={draft.storageLimitMb}
+                onChange={(e) => set({ storageLimitMb: e.target.value })}
+              />
+              <span className="xs muted">{copy.fields.storageHint}</span>
+            </label>
+          </div>
+        ) : null}
 
         {account ? null : (
           <label className="field">

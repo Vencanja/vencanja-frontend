@@ -14,6 +14,16 @@ Three decisions taken at the start of M2 (recorded so they are not silently chan
 
 Evidence: 8 integration tests against the local stack — missing/invalid token `401`, seeded couple profile `200`, profile created for a brand-new auth user `201` (then deleted), deactivated profile `401 accountDisabled`, and a token issued before `tokens_valid_after` `401 sessionExpired`.
 
+## 2026-11-28 — M6: retention and storage settings (UC-88, UC-89)
+
+- **API:** `PATCH /admin/accounts/:id` accepts `retentionMonths` (integer 1–60, `422 retentionRange`) and `storageLimitMb` (integer 1–200,000, stored as MB × 1,000,000 bytes, `422 storageLimitRange`). Lowering the limit never deletes photos; the M4 reservation check only blocks new uploads.
+- **One deletion-date rule:** `retentionChanges()` is used by both this route and the organizer's date edit. It recalculates `purge_at` (00:00 Europe/Belgrade on date + months), resets `purge_warned_30_at` only when the date moves later, and changes nothing for a purged event (SYS-9 irreversibility; a retention edit on a purged event is ignored).
+- **Admin UI:** the edit dialog has both fields with their hints (shown only for accounts with an event). The table shows storage "used / limit MB" under the usage counts and a "Brisanje" column with the Belgrade deletion date or "Obrisano <date>".
+- **Organizer UI (UC-89):** Settings always show "Fotografije i gosti se automatski brišu <date>…" (or "…obrisani <date>" after a purge). From 30 days before, the dashboard shows "Podaci se brišu <date>. Preuzmite svoje slike." with a button to Photos; after a purge it shows "Podaci su obrisani <date>". Dates are Belgrade calendar dates via `businessDate`, so a server in UTC doesn't show the previous day.
+- The temporary "(M6)" placeholder note in Settings is replaced. New strings are in sr/en/ru.
+
+Evidence: 1 integration test (validation of both fields, retention 12 + 2000 MB saved, `purge_at` 2028-06-30T22:00Z, the warning reset, a purged event unchanged); 4 unit tests for `retentionChanges`; 1 component test (storage "used / limit", the Belgrade deletion date and "Obrisano", the edit fields prefilled 3/50 and the PATCH body). The existing admin fixture gained the `purgeAt`/`purgedAt` fields the API already returns.
+
 ## 2026-11-28 — M6: account self-deletion (UC-84, lean scope)
 
 `DELETE /api/auth/me` with `{ confirmSlug }` reuses the superadmin delete (UC-76): Storage files, then the Supabase Auth user, then the profile, whose foreign keys cascade to the event, guests, photos, subscribers and messages. The typed address is trimmed and compared case-insensitively with the event slug; a mismatch is `422 confirmSlugMismatch` (new sr/en/ru message) and deletes nothing. The superadmin gets `403`. An account without an event (onboarding not finished) can delete without a slug. Per the lean scope, no confirmation email is sent.

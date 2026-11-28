@@ -1,3 +1,4 @@
+import { businessDate } from '@uspomena/shared';
 import { findEventForOwner, getProfileById } from '@uspomena/api/server-only';
 import { redirect } from 'next/navigation';
 
@@ -5,6 +6,7 @@ import { AccountSettings } from '@/features/settings/AccountSettings';
 import { DeleteAccount } from '@/features/settings/DeleteAccount';
 import { EventSettings } from '@/features/settings/EventSettings';
 import { getServerAuth } from '@/lib/auth/server';
+import { formatDate } from '@/lib/format';
 import { getTranslator } from '@/lib/i18n/server';
 
 export const metadata = { title: 'Podešavanja · Uspomena' };
@@ -18,7 +20,13 @@ export default async function SettingsPage() {
   if (!profile) redirect('/onboarding');
 
   const event = profile.role === 'couple' ? await findEventForOwner(profile.id) : null;
-  const { t } = await getTranslator();
+  const { t, locale } = await getTranslator(event?.type ?? 'wedding');
+  // UC-89: the deletion date as a calendar date in Europe/Belgrade (purge_at is 00:00 there).
+  const retentionNote = !event
+    ? ''
+    : event.purgedAt
+      ? t('settings.retentionDeleted', { date: formatDate(businessDate(event.purgedAt), locale) })
+      : t('settings.retentionNote', { date: formatDate(businessDate(event.purgeAt), locale) });
   return (
     <>
       <h1 style={{ fontSize: 30, marginBottom: 16 }}>{t('settings.title')}</h1>
@@ -61,7 +69,7 @@ export default async function SettingsPage() {
           phoneSaved: t('phone.saved'),
           language: t('settings.language'),
           saved: t('settings.saved'),
-          retentionNote: t('settings.retentionNote'),
+          retentionNote,
         }}
       />
       {profile.role === 'couple' ? <EventSettings origin={process.env.APP_URL ?? 'http://localhost:3000'} /> : null}
