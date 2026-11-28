@@ -59,6 +59,8 @@ export const env = {
   /** Local-only tester support bundle; hard-disabled outside local development. */
   diagnosticsEnabled: () => read('DIAGNOSTICS_ENABLED') === 'true',
   metricsToken: () => read('METRICS_TOKEN') ?? '',
+  /** Bearer secret for the daily cron (Vercel Cron and manual runs); empty disables the route. */
+  cronSecret: () => read('CRON_SECRET') ?? '',
   /** Fixed-window limits (SYS-12, SPEC §8.2); values live in env. */
   rateLimitPublicReadPerMin: () => integer('RATE_LIMIT_PUBLIC_READ_PER_MIN', 300),
   rateLimitPublicWritePer10Min: () => integer('RATE_LIMIT_PUBLIC_WRITE_PER_10_MIN', 30),

@@ -33,7 +33,7 @@ The existing root Vite `.env*` files describe the prototype/demo. They are not t
 | `SMTP_URL` | **Server only** | Local/M2 | Local Mailpit SMTP, default `smtp://127.0.0.1:54325`; no real local email delivery |
 | `EMAIL_ALLOWLIST` | **Server only** | M7 Preview | Comma-separated permitted Preview recipients (case-insensitive); others are reported as failed (`sent` stays empty, `email_log` records the reason), never silently dropped; leave empty in Production |
 | `SUPABASE_AUTH_HOOK_SECRET` | **Server only** | M1 local spike/M2 full flows | Standard Webhooks verification for the raw Send Email Hook body; generated into the git-ignored `supabase/.auth-hook-secret` by `dev:bootstrap` |
-| `CRON_SECRET` | **Server only** | M6 | Bearer secret for Vercel Cron and manual authorized runs |
+| `CRON_SECRET` | **Server only** | M6 | Bearer secret for `/api/cron/daily` (Vercel Cron sends `GET`, manual runs may `POST`). Empty = the route answers `401`. `dev:bootstrap`/`dev:reset` generate a local random value in `apps/web/.env.local`; `?now=` time injection is ignored in production |
 | `RETENTION_MONTHS_DEFAULT` | Server | M1/M2 | New-event retention default `3`; stored per event thereafter |
 | `EVENT_STORAGE_LIMIT_MB_DEFAULT` | Server | M1/M4 | New-event limit `50`; stored per event and superadmin-adjustable thereafter |
 | `MAX_UPLOAD_MB` | Server | M4 | Per-file maximum `30`; bucket restriction must match |

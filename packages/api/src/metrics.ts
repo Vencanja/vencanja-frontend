@@ -62,6 +62,22 @@ export const emailsSentTotal = new Counter({
   registers: [registry],
 });
 
+/** Daily cron jobs (SYS-9 – SYS-11) by job and outcome; job duration. */
+export const cronRunsTotal = new Counter({
+  name: 'cron_runs_total',
+  help: 'Daily cron job runs by job (warn, purge, stale_uploads, rate_limits) and outcome (ok, error).',
+  labelNames: ['job', 'outcome'] as const,
+  registers: [registry],
+});
+
+export const cronJobDurationSeconds = new Histogram({
+  name: 'cron_job_duration_seconds',
+  help: 'Duration of each daily cron job in seconds.',
+  labelNames: ['job'] as const,
+  buckets: [0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 30],
+  registers: [registry],
+});
+
 /** Unmatched requests and Hono's catch-all share one label. */
 export const normalizeRoute = (routePath: string | undefined): string => {
   if (!routePath || routePath === '/*' || routePath === '*') return '/api/*';

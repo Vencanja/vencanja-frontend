@@ -14,6 +14,34 @@ Three decisions taken at the start of M2 (recorded so they are not silently chan
 
 Evidence: 8 integration tests against the local stack — missing/invalid token `401`, seeded couple profile `200`, profile created for a brand-new auth user `201` (then deleted), deactivated profile `401 accountDisabled`, and a token issued before `tokens_valid_after` `401 sessionExpired`.
 
+## 2026-11-28 — M6: daily cron (SYS-9, SYS-10 lean, SYS-11, rate limits)
+
+`/api/cron/daily` accepts `GET` (Vercel Cron) and `POST` (manual runs, the documented local `curl`), with `Authorization: Bearer $CRON_SECRET`. The secret is compared in constant time, and the route answers `401` when no secret is configured. `?now=` injects the time except in production (an invalid value is `422`). `dev:bootstrap`/`dev:reset` now write a random local `CRON_SECRET` to `.env.local`. The response is a summary `{ now, warned, warningFailed, purged, staleUploads, rateLimitRows }`.
+
+Jobs, in order and each idempotent:
+1. **Warning (SYS-10, lean):** events not purged, without a warning, whose `purge_at` is within the next 30 days are claimed by setting `purge_warned_30_at` in one `UPDATE … RETURNING`.
+   - The owner gets one React Email in their profile language, with the Belgrade calendar date, the retention months and a link to Photos for "Download all".
+   - A send is logged in `email_log` with a dedupe key per event and `purge_at`. A failure clears the claim and logs `failed`, so the next run retries.
+   - Warnings run before the purge, so an event due today is not warned afterwards.
+2. **Purge (SYS-9):** for each event with `purge_at <= now`, Storage objects are deleted first; a Storage failure leaves the event for the next run. Then, in one transaction, photos, guests, QR subscribers and the event's email log rows are deleted and `purged_at` is set. The account, event and invitation stay.
+3. **Unfinished uploads (SYS-11):** `uploading` rows older than 24 h lose their object and row, which also releases their storage reservation.
+4. **Rate limits:** windows older than a day are deleted (they are at most 10 minutes long).
+
+**Observability:** `cron_runs_total{job,outcome}`, `cron_job_duration_seconds{job}` and `emails_sent_total{kind="purge_warning_30"}`. A structured `cron daily finished` log carries the counts only; a failed job logs its job name and error message.
+
+**Testing note:** a run affects every event, so the integration tests move only their own event's `purge_at` relative to an injected `now` close to the real time, never a far-future date that would purge unrelated data.
+
+Evidence: 7 integration tests against real Storage:
+- the secret is required (`GET`/`POST`, bad `now` → `422`);
+- one Serbian warning with the Photos link, then nothing on a second run;
+- a failed warning is released and logged;
+- the purge removes the objects, photos, guests and subscribers, keeps the event and is idempotent;
+- moving the date later prevents a purge (recalculation);
+- stale uploads (row and object) and old rate-limit windows are removed while a fresh upload stays;
+- the job metrics.
+
+Plus 3 template tests (sr/en/ru).
+
 ## 2026-11-28 — M6: retention and storage settings (UC-88, UC-89)
 
 - **API:** `PATCH /admin/accounts/:id` accepts `retentionMonths` (integer 1–60, `422 retentionRange`) and `storageLimitMb` (integer 1–200,000, stored as MB × 1,000,000 bytes, `422 storageLimitRange`). Lowering the limit never deletes photos; the M4 reservation check only blocks new uploads.
