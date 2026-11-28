@@ -14,6 +14,32 @@ Three decisions taken at the start of M2 (recorded so they are not silently chan
 
 Evidence: 8 integration tests against the local stack — missing/invalid token `401`, seeded couple profile `200`, profile created for a brand-new auth user `201` (then deleted), deactivated profile `401 accountDisabled`, and a token issued before `tokens_valid_after` `401 sessionExpired`.
 
+## 2026-11-28 — M5: "photos are ready" templates and sending
+
+**Templates:** `packages/api/src/emails/photos-ready.ts` uses React Email (`@react-email/components` 1.0.12, pinned; `react` 19.3.1 declared in the API package). It's written with `createElement` so the API package needs no JSX transform (the Node `--experimental-transform-types` tooling doesn't support JSX). The copy is ported from the prototype's `notifications` namespace: sr/en/ru, wedding plus the celebration overlay (subject "Luka: slike sa proslave su spremne", signed by the person celebrated). A guest gets their personal `/i/<token>/galerija` link; a QR subscriber gets `/w/<slug>/galerija`. An empty subscriber name gets a neutral greeting ("Dragi goste" / "Dear guest" / "Дорогие гости"), and a short footer explains why the email arrived. The language is the guest's `notify_locale` or the subscriber's `locale` (SYS-13).
+
+**Sending (`POST /weddings/:id/photo-notifications`, SPEC §6.4):**
+- `409 galleryClosed` while guests can't see the gallery.
+- Waiting recipients are claimed with one `UPDATE … WHERE sent IS NULL AND (claim IS NULL OR claim older than 10 min) RETURNING` per table, under a fresh claim token. Two concurrent calls therefore never pick the same recipient.
+- QR subscribers are included only while `galleryViaQr` is on.
+- One `sendBatch` per call; Resend splits it into requests of ≤100.
+- Successes set `notify_sent_at`/`sent_at` (only where the row still holds this run's token) and write `email_log` with a stable dedupe key: per guest *and address*, so a new address (SYS-4) is a new email. Each email carries the same key as its idempotency key, and the batch key is derived from the sorted dedupe keys.
+- Failures write a `failed` log row without a dedupe key, release their claim and stay "Čeka".
+- Response: `{ sent, failed, sentAt, guestIds, subscriberIds }`, with successes only in the id lists.
+- **Crash recovery is at-least-once:** a crash between provider acceptance and the database update leaves a claim that expires after 10 minutes, and a later call sends again; Resend's idempotency key only narrows that window.
+- **Metrics:** `emails_sent_total{kind,outcome}`, without recipient labels.
+
+**Addition:** `GET /weddings/:id/photo-notifications` returns the dialog numbers (to send, guests vs QR, blocked QR addresses, already sent, guests without email, gallery open) and a preview of one email. The UI shows the same rules the send applies, instead of recomputing them from the guest list as the prototype did.
+
+Evidence: 7 template unit tests (3 languages × wedding/celebration, link in HTML and text, neutral greeting, HTML escaping); 8 integration tests against the real database with the test double:
+- closed `409`;
+- sr/en/ru subjects, personal and QR links, unique idempotency keys, `email_log` rows, no second send, and SYS-4 re-sending after a new address;
+- QR subscribers held back when `galleryViaQr` is off;
+- a failed recipient kept waiting and retried alone;
+- two concurrent calls with disjoint recipients;
+- a live claim skipped while an expired one is re-claimed;
+- `401`/`404`, and metrics without addresses.
+
 ## 2026-11-28 — M5: `EmailSender` with Resend, batches and a test double
 
 `EmailSender` now has `send` and `sendBatch` for both drivers: SMTP to Mailpit locally (`EMAIL_DRIVER=smtp`, the default) and Resend for Preview/Production (`EMAIL_DRIVER=resend`). Tests replace it at this boundary with `recordingEmailSender`.
