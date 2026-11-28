@@ -1,6 +1,6 @@
 # Uspomena – Definition of Done (DoD) and work plan
 
-> Version 1.5 · 22 November 2026 · goes with [`SPEC.md`](SPEC.md)
+> Version 1.6 · 28 November 2026 (lean MVP scope, see SPEC "Lean MVP scope") · goes with [`SPEC.md`](SPEC.md)
 > Tick the checkboxes in this file as items are done.
 
 The document has three parts:
@@ -126,33 +126,33 @@ Milestones are done in order. A milestone is done when all of its items are tick
 ### M6 – Privacy and data retention
 
 - [ ] UC-87 `/privatnost`, `/uslovi` (draft, 3 languages) and every link to them.
-- [ ] UC-86 consent bar; Vercel Web Analytics loads only after "Accept" (test: without consent there is no analytics script).
-- [ ] UC-84 account deletion (`DELETE /auth/me`): DB, Storage, the Supabase Auth user, and a confirmation email.
+- [ ] No analytics in the MVP (UC-86 deferred): no analytics script, tracking cookie or consent bar on any page (test); the privacy page says so.
+- [ ] UC-84 account deletion (`DELETE /auth/me`): DB, Storage and the Supabase Auth user; the user is signed out (no confirmation email).
 - [ ] UC-88 retention and per-account storage limit (default 50 MB, superadmin-adjustable) in admin, including storage usage; UC-89 display in settings and on the dashboard.
-- [ ] `GET /cron/daily` with `CRON_SECRET`: SYS-9, SYS-10, SYS-11, `rate_limits` cleanup; local authenticated invocation with injected time works. Vercel Cron `0 1 * * *` UTC is configured in M7.
+- [ ] `GET /cron/daily` with `CRON_SECRET`: SYS-9, SYS-10 (one 30-day warning), SYS-11, `rate_limits` cleanup; local authenticated invocation with injected time works. Vercel Cron `0 1 * * *` UTC is configured in M7.
 - [ ] Archived state (SYS-9) on guest pages and in the organizer app.
 - [ ] Tests: integration tests for the cron (time is injected; deletion really removes files from Storage; idempotency; recalculation after a date change); E2E scenarios S13, S14. Cron success/failure metrics and correlated logs are verified.
 
 ### M7 – Cut-feature verification, cloud integration, landing page, finishing
 
 - [ ] The M0 architecture spike is verified on a Vercel Preview with staging Supabase; Preview deployments cannot race shared staging migrations, and production migration rollout uses controlled backward-compatible expand/contract changes.
-- [ ] Real Google OAuth and Resend delivery are verified on Preview with allow-listed recipients; local SMTP/test identities were not treated as proof of these integrations. Vercel Cron is configured at `0 1 * * *` UTC.
+- [ ] Real Resend delivery is verified on Preview with allow-listed recipients; local SMTP was not treated as proof. Google sign-in is hidden for the launch (lean scope). Vercel Cron is configured at `0 1 * * *` UTC.
 - [ ] Product contains no routes/UI/endpoints for UC-33, UC-50, part of UC-51, UC-52 and UC-53; those features remain available only in the unchanged demo. There is no product feature flag.
 - [ ] Landing page: "Create account"; "Try demo"/guest example link to the separately deployed demo. Demo sign-in buttons and reset exist only in the demo.
 - [ ] Security headers (SPEC §8.1) set and verified (a test or a script that reads the headers from Preview).
-- [ ] Code splitting: guest routes don't load the editor, admin or big album; JS for `/i/:token` ≤ 250 KB gzip (measured in CI or by a script).
-- [ ] Lighthouse mobile on Preview for `/i/:token`, `/i/:token/upload` and `/w/:slug/galerija`: LCP < 2.5 s, Accessibility ≥ 90.
+- [ ] Code splitting: guest routes don't load the editor, admin or big album; first-load JS for `/i/:token` ≤ 250 KB gzip, read from `next build` output (no CI gate).
+- [ ] One manual Lighthouse mobile run on Preview for `/i/:token`, `/i/:token/upload` and `/w/:slug/galerija`, results recorded (targets: LCP < 2.5 s, Accessibility ≥ 90).
 - [ ] `npm audit --omit=dev`: no high/critical. Structured logs and provider metrics are visible in Preview; local Prometheus counters are not misrepresented as production-global metrics.
 
 ### M8 – Hardening and launch
 
-- [ ] All E2E scenarios in §3 pass in CI against the entirely local stack, and manually (or automatically) on Preview.
-- [ ] Load test on staging: the superadmin raises the test event's storage limit, then 200 concurrent upload sessions of 5 photos each (k6 or a Playwright script); no 5xx and no lost photos.
+- [ ] All E2E scenarios in §3 pass in CI against the entirely local stack; a smoke run of S1, S5, S7 and S11 passes on Preview.
+- [ ] Load test on staging: the superadmin raises the test event's storage limit, then 20 concurrent upload sessions of 5 photos each (a script); no 5xx and no lost photos.
 - [ ] Manual QA checklist done on a real iPhone (Safari) and Android (Chrome): invitation, RSVP, upload from the library and the camera, gallery, QR upload, and the slideshow on a TV (desktop Chrome, full screen).
 - [ ] Backup and restore tried on staging; the procedure is described in `docs/mvp/RUNBOOK.md` (plus: rotating secrets, running the cron manually, creating a superadmin, what to do when Resend is down).
-- [ ] Production: Supabase Pro, Resend domain verified (SPF, DKIM), Google OAuth with the production redirect, Vercel Cron active, first superadmin created, 50 MB default storage limit configured and raised per account as needed. The pinned Node major is supported and current for the deployment.
+- [ ] Production: Supabase Pro, Resend domain verified (SPF, DKIM), Vercel Cron active, first superadmin created, 50 MB default storage limit configured and raised per account as needed. The pinned Node major is supported and current for the deployment.
 - [ ] Legal review is complete: controller/contact identity, retention and processor disclosures are accurate; draft legal copy is not sufficient for public launch.
-- [ ] Docs updated: `README.md` (running the monorepo, environments, deploy), `API.md` (post-MVP state), `USE_CASES.txt` (changed UCs, UC-77 – UC-89, SYS-9 – SYS-13, and resolved items removed from "Otvorena pitanja").
+- [ ] Docs updated: `README.md` (running the monorepo, environments, deploy) and `docs/mvp/RUNBOOK.md`. Refreshing `API.md` and `USE_CASES.txt` is deferred (lean scope).
 
 ---
 
@@ -175,8 +175,8 @@ Each scenario is one Playwright test (or group) with the same ID in its name. Th
 | S11 | Gallery "manual", opened → "Notify guests" → the email arrives in Inbucket in the guest's language → its link opens the gallery with approved photos; sending again doesn't resend the same email | UC-41, UC-43, UC-68, SYS-4, SYS-13 |
 | S12 | The superadmin creates an account (celebration); the organizer signs in without onboarding; the superadmin deactivates it → the organizer is signed out and can't sign in; the guest still sees the invitation | UC-72, UC-75 |
 | S13 | The organizer deletes the account; the guest's personal link shows "Invitation not found"; the files no longer exist in Storage | UC-84 |
-| S14 | Cron with an injected date: a warning 30 days before (email), then deletion at/after `purge_at`; the gallery shows "archived" and the organizer sees "Data was deleted" | SYS-9, SYS-10, UC-89 |
-| S15 | Without consent there are no analytics requests; after "Accept" there are; the choice survives a reload | UC-86 |
+| S14 | Cron with an injected date: one warning 30 days before (email), then deletion at/after `purge_at`; the gallery shows "archived" and the organizer sees "Data was deleted" | SYS-9, SYS-10, UC-89 |
+| S15 | No page loads an analytics script or makes analytics requests, and no consent bar is shown (lean scope) | UC-86 (deferred) |
 | S16 | Another organizer tries to read and modify a different event's guests and photos through the API → `403`/`404`, nothing changes | §8.1 |
 | S17 | A tester triggers a validation failure, opens error details, downloads the diagnostic JSON and verifies one shared trace ID, matching browser/API/backend events and redacted contents; a copy-ID action works | D17, §8.6 |
 
@@ -189,7 +189,7 @@ The MVP is done when **all** of the following hold:
 - [ ] Milestones M0 – M8 are done (all items ticked).
 - [ ] Scenarios S1 – S17 pass in CI; CI on the branch is green.
 - [ ] The coverage thresholds in §1.1 are met.
-- [ ] Production runs on Vercel with the production Supabase project; `/api/health` returns `ok`; scenarios S1, S5, S7 and S11 have been walked through manually in production with a real phone and a real email.
+- [ ] Production runs on Vercel with the production Supabase project; `/api/health` returns `ok`; scenarios S1, S5, S7 and S11 have been walked through manually in production with a real phone and a real email (the same four are the Preview smoke run).
 - [ ] No open bugs block the main flow (signup → invitation → RSVP → upload → moderation → album → notification).
 - [ ] `DECISIONS.md` lists every deviation; no scope-changing deviation lacks the owner's approval.
 - [ ] `PROGRESS.md` has a final entry: what shipped, known limitations, and suggestions for the next version (e.g. bringing back custom design, HEIC, payments).

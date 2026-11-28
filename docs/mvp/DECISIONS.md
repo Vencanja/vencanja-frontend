@@ -14,6 +14,23 @@ Three decisions taken at the start of M2 (recorded so they are not silently chan
 
 Evidence: 8 integration tests against the local stack — missing/invalid token `401`, seeded couple profile `200`, profile created for a brand-new auth user `201` (then deleted), deactivated profile `401 accountDisabled`, and a token issued before `tokens_valid_after` `401 sessionExpired`.
 
+## 2026-11-28 — v1.6 lean MVP scope (owner approval)
+
+After M5 the owner asked to make the remaining scope (M6–M8) lighter, and approved these changes in the session on 2026-11-28. They are recorded in SPEC "Lean MVP scope", which overrides conflicting text, and in DOD v1.6.
+
+| Item | Before | Lean decision (owner) |
+|---|---|---|
+| UC-86 analytics + consent bar, S15 | Vercel Web Analytics loaded only after "Accept" | **Deferred.** No analytics, no tracking cookie, no consent bar. S15 now asserts that no analytics script or request exists. |
+| UC-79 Google sign-in | real OAuth verified in M7, production redirect in M8 | **Hidden for the launch.** The code and local tests stay; there's no Google Cloud setup or verification. |
+| UC-84 account deletion | delete everything + confirmation email | **Kept without the confirmation email.** |
+| SYS-10 warnings | 30 and 7 days before purge | **One warning at 30 days.** `purge_warned_7_at` stays unused. |
+| M7 performance | scripted bundle budget + Lighthouse gate | **Bundle size read from `next build`; one manual Lighthouse run, recorded.** |
+| M8 load test | 200 concurrent sessions × 5 photos | **20 sessions × 5 photos.** |
+| M8 Preview E2E | all scenarios on Preview | **Smoke run S1, S5, S7, S11 on Preview**; the full suite stays local/CI. |
+| M8 docs | README, API.md, USE_CASES.txt | **README + RUNBOOK**; API.md/USE_CASES.txt refresh deferred. |
+
+Unchanged launch gates: legal pages (draft, sr/en/ru) with legal review before a public launch, security headers, `npm audit` without high/critical, Preview + Production on Vercel/Supabase with real Resend delivery, manual testing on real phones, backup/restore and the runbook, and the superadmin storage/retention settings (UC-88/UC-89). Nothing already built was removed. The Google code stays, behind a hidden entry, so it can be switched on later.
+
 ## 2026-11-28 — M5: organizer notification UI, S11 and a signup slug race
 
 **UI (UC-16, UC-43, UC-44; UC-45 already had its "Slike" guest column and CSV fields since M3):**
