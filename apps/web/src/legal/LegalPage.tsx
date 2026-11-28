@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { CSSProperties } from 'react';
 
 import type { LegalDocument } from './content';
@@ -10,9 +11,9 @@ export function LegalPage({ document, other }: { document: LegalDocument; other:
       style={{ maxWidth: 760, margin: '0 auto', padding: '40px 20px 64px', '--gap': '20px' } as CSSProperties}
     >
       <div className="stack" style={{ '--gap': '6px' } as CSSProperties}>
-        <a href="/" className="brand" style={{ color: 'var(--ink)' }}>
+        <Link href="/" className="brand" style={{ color: 'var(--ink)' }}>
           Uspomena
-        </a>
+        </Link>
         <h1 style={{ fontSize: 34 }}>{document.title}</h1>
         <p className="xs muted">{document.updated}</p>
       </div>
@@ -26,9 +27,9 @@ export function LegalPage({ document, other }: { document: LegalDocument; other:
           ))}
         </section>
       ))}
-      <a href={other.href} className="small">
+      <Link href={other.href} className="small">
         {other.label}
-      </a>
+      </Link>
     </main>
   );
 }
