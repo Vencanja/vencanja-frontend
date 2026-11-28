@@ -33,7 +33,9 @@ const renderSettings = () =>
     </LocaleProvider>,
   );
 
-beforeEach(() => mockedFetch.mockReset());
+beforeEach(() => {
+  mockedFetch.mockReset();
+});
 
 describe('EventSettings (UC-54 – UC-56)', () => {
   it('loads the event, edits photo and gallery options and saves them with PATCH', async () => {

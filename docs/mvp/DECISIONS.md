@@ -14,6 +14,26 @@ Three decisions taken at the start of M2 (recorded so they are not silently chan
 
 Evidence: 8 integration tests against the local stack — missing/invalid token `401`, seeded couple profile `200`, profile created for a brand-new auth user `201` (then deleted), deactivated profile `401 accountDisabled`, and a token issued before `tokens_valid_after` `401 sessionExpired`.
 
+## 2026-11-28 — M5: organizer notification UI, S11 and a signup slug race
+
+**UI (UC-16, UC-43, UC-44; UC-45 already had its "Slike" guest column and CSV fields since M3):**
+- **Dashboard card "Slike za goste":** shows whether the gallery is open and how many addresses wait (and how many came via QR), already notified, and guests without email, with a link to Settings while the gallery is closed.
+- **"Notify guests" dialog:** the three numbers, the blocked-QR note and a preview of one real email (recipient, subject, intro, button, personal link, signature) from `GET …/photo-notifications`. "Pošalji (N)" is disabled while the gallery is closed or nobody waits. After sending, the card shows "sent to N" and, when some failed, that they stay waiting.
+- **WhatsApp/Viber dialog:** lists guests without email (coming guests by default, with a name search) with `wa.me` (to the guest's number when known), `viber://forward` and copy, each with the personal gallery link. These shares are not recorded as sent, as in the prototype.
+- The `notifications` namespace (sr/en/ru + celebration) is ported from the prototype, with two new strings (`failedNote`, `sending`).
+
+**E2E S11 (sr, en, ru):**
+- A guest in each language leaves an email on the closed invitation and uploads a photo.
+- The organizer switches the gallery to "manual, open" in Settings, approves the photo and sends from the dashboard dialog (the preview shows the guest's address and subject).
+- The email arrives in Mailpit with the guest-language subject and button, and its link (`/i/<token>/galerija`) shows the photo.
+- A second attempt offers "Nema kome da se pošalje".
+
+**Bug found and fixed (M2 code):** two signups with the same names at the same moment could both pick the same free slug (`ana-i-marko-59`), and the second insert failed with a `500`. Found when the three S11 tests onboarded "Ana & Marko" in parallel. `createEvent` now retries with the next free slug when the insert hits `events_slug_unique` (up to 5 attempts). Regression test: six concurrent onboardings with identical names all answer `201` with distinct slugs. It fails on the old code and passed 3/3 runs with the fix.
+
+**Test hygiene:** `beforeEach(() => mock.mockReset())` returns the mock, which Vitest then calls as a cleanup hook with no arguments. Three component test files now use a block body.
+
+Evidence: 3 component tests for the card and dialogs (85 total); E2E S11 ×3 languages plus the full Chromium suite 24/24; integration 100/100.
+
 ## 2026-11-28 — M5: "photos are ready" templates and sending
 
 **Templates:** `packages/api/src/emails/photos-ready.ts` uses React Email (`@react-email/components` 1.0.12, pinned; `react` 19.3.1 declared in the API package). It's written with `createElement` so the API package needs no JSX transform (the Node `--experimental-transform-types` tooling doesn't support JSX). The copy is ported from the prototype's `notifications` namespace: sr/en/ru, wedding plus the celebration overlay (subject "Luka: slike sa proslave su spremne", signed by the person celebrated). A guest gets their personal `/i/<token>/galerija` link; a QR subscriber gets `/w/<slug>/galerija`. An empty subscriber name gets a neutral greeting ("Dragi goste" / "Dear guest" / "Дорогие гости"), and a short footer explains why the email arrived. The language is the guest's `notify_locale` or the subscriber's `locale` (SYS-13).

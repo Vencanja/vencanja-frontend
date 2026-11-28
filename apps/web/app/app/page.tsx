@@ -2,6 +2,7 @@ import { businessDate } from '@uspomena/shared';
 import { findEventForOwner, listGuests, toWeddingPayload } from '@uspomena/api/server-only';
 import { redirect } from 'next/navigation';
 
+import { PhotoNotificationsCard } from '@/features/notifications/PhotoNotificationsCard';
 import { DashboardPhotos } from '@/features/photos/DashboardPhotos';
 import { getServerAuth } from '@/lib/auth/server';
 import { formatDate } from '@/lib/format';
@@ -97,6 +98,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </div>
       </section>
       <DashboardPhotos eventId={event.id} />
+      <PhotoNotificationsCard eventId={event.id} partner1={wedding.partner1} partner2={wedding.partner2} />
     </div>
   );
 }

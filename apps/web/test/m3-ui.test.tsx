@@ -60,7 +60,9 @@ const guest = {
   photoNotify: { email: 'jelena@uspomena.test', requestedAt: '2026-11-22T10:00:00.000Z', sentAt: null },
 };
 
-beforeEach(() => mockedFetch.mockReset());
+beforeEach(() => {
+  mockedFetch.mockReset();
+});
 afterEach(() => vi.restoreAllMocks());
 
 const withProvider = (ui: React.ReactElement) => render(<LocaleProvider locale="sr">{ui}</LocaleProvider>);

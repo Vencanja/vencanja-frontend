@@ -553,6 +553,7 @@ export function UploadPage({
               <button
                 type="button"
                 className="btn btn-primary btn-lg"
+                data-testid="send-upload"
                 onClick={() => void send()}
                 disabled={!items.length}
               >

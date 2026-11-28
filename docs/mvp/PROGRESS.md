@@ -2,6 +2,31 @@
 
 One entry per completed milestone: what was done, what wasn't, known issues. Tasks and their evidence live in [`DOD.md`](DOD.md); deviations and tooling decisions live in [`DECISIONS.md`](DECISIONS.md).
 
+## M5 – "Photos are ready" email (complete)
+
+**Done**
+
+- `EmailSender` with batches for SMTP (Mailpit locally) and Resend (REST over `fetch`: ≤100 per batch, permissive validation, idempotency keys, retryable vs final failures, Preview `EMAIL_ALLOWLIST`), plus a recording test double.
+- React Email "photos are ready" template in sr/en/ru for weddings and celebrations, with the guest's personal gallery link or the QR gallery link, in the language the guest used (SYS-13).
+- `POST /weddings/:id/photo-notifications`:
+  - recipients are claimed atomically (10-minute lease), so two concurrent calls never pick the same person;
+  - one batch per call; `sentAt` and `email_log` (with a dedupe key) only for successes;
+  - failures stay waiting and are retried alone;
+  - `409` while the gallery is closed; QR subscribers only when `galleryViaQr` is on;
+  - crash recovery is documented as at-least-once.
+- `GET …/photo-notifications` gives the dialog numbers and an email preview. `emails_sent_total{kind,outcome}` has no recipient labels.
+- Organizer UI: the dashboard "Slike za goste" card, the "Notify guests" dialog with preview, and WhatsApp/Viber sharing for guests without email. Organizer settings for photo options (UC-54 – UC-56) were added just before M5.
+- Tests: 100 integration, 85 component, 79 shared + 64 API unit; Playwright S1–S11, S12, S17 and the language switch (24 Chromium tests locally; CI also runs WebKit).
+
+**Not done / deferred**
+
+- Real Resend delivery (domain, SPF/DKIM, allow-listed Preview recipients) is verified in M7; locally every email goes to Mailpit.
+
+**Known issues**
+
+- A crash between the provider accepting an email and the database recording it can resend that email after the 10-minute lease (at-least-once). Resend's idempotency key only narrows that window.
+- `resend.com` documentation could not be fetched from the development sandbox; the API contract was taken from the official `resend` npm package (6.41.0).
+
 ## M4 – Photos (complete)
 
 **Done**
