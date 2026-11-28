@@ -137,7 +137,7 @@ Milestones are done in order. A milestone is done when all of its items are tick
 
 - [ ] The M0 architecture spike is verified on a Vercel Preview with staging Supabase; Preview deployments cannot race shared staging migrations, and production migration rollout uses controlled backward-compatible expand/contract changes.
 - [ ] Real Resend delivery is verified on Preview with allow-listed recipients; local SMTP was not treated as proof. Google sign-in is hidden for the launch (lean scope). Vercel Cron is configured at `0 1 * * *` UTC.
-- [ ] Product contains no routes/UI/endpoints for UC-33, UC-50, part of UC-51, UC-52 and UC-53; those features remain available only in the unchanged demo. There is no product feature flag.
+- [x] Product contains no routes/UI/endpoints for UC-33, UC-50, part of UC-51, UC-52 and UC-53; those features remain available only in the unchanged demo. There is no product feature flag.
 - [ ] Landing page: "Create account"; "Try demo"/guest example link to the separately deployed demo. Demo sign-in buttons and reset exist only in the demo.
 - [ ] Security headers (SPEC §8.1) set and verified (a test or a script that reads the headers from Preview).
 - [ ] Code splitting: guest routes don't load the editor, admin or big album; first-load JS for `/i/:token` ≤ 250 KB gzip, read from `next build` output (no CI gate).
