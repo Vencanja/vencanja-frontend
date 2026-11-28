@@ -14,6 +14,18 @@ Three decisions taken at the start of M2 (recorded so they are not silently chan
 
 Evidence: 8 integration tests against the local stack — missing/invalid token `401`, seeded couple profile `200`, profile created for a brand-new auth user `201` (then deleted), deactivated profile `401 accountDisabled`, and a token issued before `tokens_valid_after` `401 sessionExpired`.
 
+## 2026-11-28 — M5: `EmailSender` with Resend, batches and a test double
+
+`EmailSender` now has `send` and `sendBatch` for both drivers: SMTP to Mailpit locally (`EMAIL_DRIVER=smtp`, the default) and Resend for Preview/Production (`EMAIL_DRIVER=resend`). Tests replace it at this boundary with `recordingEmailSender`.
+
+Decisions:
+
+- **No Resend SDK.** The REST API is called with `fetch`: `POST /emails`, and `POST /emails/batch` with at most 100 emails per request and `x-batch-validation: permissive`, so one invalid address doesn't fail the batch. `Idempotency-Key` is sent per message, or per batch chunk as `<batchKey>:<chunk>`. The API key goes only in the Authorization header and is never logged; requests time out after 15 s. `resend.com` itself was unreachable from the development sandbox, so the contract was taken from the official `resend` package 6.41.0 source and types (endpoints, headers, permissive `{ data, errors: [{ index, message }] }`, error names). Real delivery is verified on Preview in M7.
+- **Failure model:** a per-email error (permissive batch) is final for that recipient. A provider-level 429, 5xx, timeout or `concurrent_idempotent_requests` marks the whole chunk *retryable*. An invalid key or validation error is not retryable. The notification endpoint (next M5 slice) will record successes only and leave failures waiting.
+- **Preview allowlist:** with `EMAIL_ALLOWLIST` set, other recipients are never sent to and are reported as failed with the recipient domain only (no full address in logs). It stays empty in Production, so mail is never silently discarded.
+
+Evidence: 6 unit tests against a local stub of the Resend API — exact single-send request, 150 emails split 100 + 50 in permissive mode with chunk idempotency keys and per-email error mapping, 429 retryable vs 401 not, allowlist filtering without a Resend call, an unreachable provider marked retryable — plus the recording double; 1 integration test delivering a two-recipient SMTP batch to the real local Mailpit; `.env.example` and `ENVIRONMENT.md` updated (`RESEND_API_URL` for tests only, `EMAIL_ALLOWLIST` semantics).
+
 ## 2026-11-28 — Organizer event and photo settings (UC-54 – UC-56)
 
 `/app/podesavanja` now has the event/photo section from the prototype below the account section: event address (slug, with the resulting QR upload link) and city, auto-approve new photos (UC-55), QR uploads on/off (UC-56), when the guest gallery opens (now / the day after the event / manually, with the manual open switch) and whether the QR link shows the gallery, plus a live "currently open/closed" line from the shared `isGalleryOpen`. It saves with the existing `PATCH /weddings/:id` (M3 validation, e.g. a taken slug, is shown inline). Only organizers (`couple`) see it; the demo-only data reset (UC-57) stays in the demo. The dashboard date is now formatted ("12. jun 2027.") and the dashboard translator uses the event type.

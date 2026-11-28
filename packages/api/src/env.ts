@@ -44,6 +44,15 @@ export const env = {
     return driver;
   },
   smtpUrl: () => read('SMTP_URL') ?? 'smtp://127.0.0.1:54325',
+  /** Server-only Resend key (Preview/Production); never logged. */
+  resendApiKey: () => required('RESEND_API_KEY'),
+  resendApiUrl: () => read('RESEND_API_URL') ?? 'https://api.resend.com',
+  /** Preview only: comma-separated recipients that may receive real email; empty = everyone. */
+  emailAllowlist: (): string[] =>
+    (read('EMAIL_ALLOWLIST') ?? '')
+      .split(',')
+      .map((entry) => entry.trim().toLowerCase())
+      .filter(Boolean),
   emailFrom: () => read('EMAIL_FROM') ?? 'Uspomena <noreply@uspomena.local>',
   authHookSecret: () => read('SUPABASE_AUTH_HOOK_SECRET') ?? '',
   metricsEnabled: () => read('METRICS_ENABLED') === 'true',

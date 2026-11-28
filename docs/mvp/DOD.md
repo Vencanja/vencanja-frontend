@@ -116,7 +116,7 @@ Milestones are done in order. A milestone is done when all of its items are tick
 
 ### M5 – "Photos are ready" email
 
-- [ ] `EmailSender` has local SMTP/Inbucket and production Resend implementations plus a test double; no local flow sends real email.
+- [x] `EmailSender` has local SMTP/Inbucket and production Resend implementations plus a test double; no local flow sends real email.
 - [ ] React Email templates for "photos are ready" (guest, QR subscriber), wedding and celebration, sr/en/ru, with the personal link.
 - [ ] `POST /weddings/:id/photo-notifications` really sends; `sentAt` only for successes; `failed` in the response; `email_log`.
 - [ ] Protection against concurrent double claiming (test: two parallel calls select disjoint recipients); provider idempotency/deduplication and crash-recovery limitation are covered.
