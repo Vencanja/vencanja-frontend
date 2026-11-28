@@ -14,6 +14,19 @@ Three decisions taken at the start of M2 (recorded so they are not silently chan
 
 Evidence: 8 integration tests against the local stack — missing/invalid token `401`, seeded couple profile `200`, profile created for a brand-new auth user `201` (then deleted), deactivated profile `401 accountDisabled`, and a token issued before `tokens_valid_after` `401 sessionExpired`.
 
+## 2026-11-28 — M7: security headers, staging setup, Vercel Cron
+
+- **Headers (SPEC §8.1):** `next.config.ts` sends HSTS, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera for self only) and `X-Frame-Options: DENY` on every response, API included. `proxy.ts` now runs for every page (not API, static assets or prefetches) and sets a per-request nonce CSP; the Supabase session refresh still runs only for guest and protected paths.
+- **CSP deviations from SPEC text:**
+  - `style-src` allows `'unsafe-inline'`: the product (ported from the demo) uses React `style` attributes, which nonces cannot cover. Scripts stay nonce + `'strict-dynamic'`.
+  - No Vercel analytics origins: the MVP has no analytics (v1.6, S15).
+  - `'unsafe-eval'` and `ws:` only in development (Next CSP guide); `upgrade-insecure-requests` only outside development.
+- **Tests:** `e2e/security.spec.ts` reads the headers, checks the nonce changes per request and matches the page's scripts, and loads the main pages without CSP violations; it also runs against a Preview with `E2E_BASE_URL`. Verified locally against `next dev` and a production `next start`.
+- **Staging (owner approval, free plan):** Supabase project `uspomena-staging` (eu-central-1) created through the Supabase connector; the Drizzle migration was applied with the connector and its row added to `drizzle.__drizzle_migrations` (same SHA-256 and journal timestamp), so `npm run db:migrate` with `DIRECT_URL` treats it as applied. The private `photos` bucket was created with the local limits. Secrets (DB password, service-role key, hook secret, Resend key) are entered by the owner in Vercel, never through chat.
+- **Vercel Cron:** `apps/web/vercel.json` schedules `/api/cron/daily` at `0 1 * * *` UTC; Vercel runs crons on production deployments only, so Preview runs are manual (`POST` with `CRON_SECRET`).
+- **Audit:** `npm audit --omit=dev` reports no high/critical; 3 moderate (`react-router` in the frozen demo, `i18next` `deepExtend` DoS, fixed only in a breaking major), left for M8.
+- **Local dev:** restarting `next dev` without deleting `apps/web/.next` repeatedly caused a Fast Refresh reload loop that failed E2E; delete `.next` before restarting.
+
 ## 2026-11-28 — M6: legal pages (UC-87, draft)
 
 `/privatnost` and `/uslovi` are server-rendered in the cookie language (sr/en/ru) from `apps/web/src/legal/content.ts`. That file is marked "DRAFT – pending legal review" in the code, not on the page.
