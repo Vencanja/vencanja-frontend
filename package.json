@@ -36,7 +36,8 @@
     "test:integration": "node scripts/test-integration.mjs",
     "test:e2e": "playwright test",
     "admin:create": "node scripts/admin-create.mjs",
-    "measure:complete": "node --experimental-transform-types --no-warnings scripts/measure-complete.mjs"
+    "measure:complete": "node --experimental-transform-types --no-warnings scripts/measure-complete.mjs",
+    "measure:first-load": "node scripts/measure-first-load.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

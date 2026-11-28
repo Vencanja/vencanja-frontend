@@ -14,6 +14,14 @@ Three decisions taken at the start of M2 (recorded so they are not silently chan
 
 Evidence: 8 integration tests against the local stack — missing/invalid token `401`, seeded couple profile `200`, profile created for a brand-new auth user `201` (then deleted), deactivated profile `401 accountDisabled`, and a token issued before `tokens_valid_after` `401 sessionExpired`.
 
+## 2026-11-28 — M7: guest first-load JS
+
+- Next 16 `next build` no longer prints route sizes, so `npm run measure:first-load [baseUrl]` fetches pages from a running production server (local `next start` or a Preview) and sums the gzip size of every `<script src>`; it exits 1 when `/i/:token` exceeds 250 KB.
+- Before: 312 KB on `/i/:token`. The Supabase auth client (66 KB gzip) shipped to every guest page because `apiFetch` and the language switcher imported `lib/auth/*`. Now `apiFetch` loads the auth client lazily and only for non-public API calls, and `setLocaleCookie` lives in `lib/i18n/cookie.ts`.
+- After (local production build): `/i/:token` 244.6 KB, `/i/:token/upload` 235.4 KB, `/w/:slug/galerija` 244.7 KB, `/` 171.0 KB. Guest chunks contain no editor, admin, big-album, ZIP-download or Supabase auth code.
+- Margin is small: every language's translations ship to every page (~49 KB gzip). Loading only the request locale's namespaces is the next reduction if the budget is exceeded.
+- `test/diagnostics.test.tsx` stubbed the global `URL` with a plain object, which broke the lazy `import()`; the stub now keeps `URL` a constructor (no assertion changed).
+
 ## 2026-11-28 — M7: security headers, staging setup, Vercel Cron
 
 - **Headers (SPEC §8.1):** `next.config.ts` sends HSTS, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera for self only) and `X-Frame-Options: DENY` on every response, API included. `proxy.ts` now runs for every page (not API, static assets or prefetches) and sets a per-request nonce CSP; the Supabase session refresh still runs only for guest and protected paths.

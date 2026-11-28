@@ -1,10 +1,18 @@
-import { getAccessToken } from '@/lib/auth/browser';
-
 import { currentTraceId, record } from './ring';
 
 const spanId = (): string => crypto.randomUUID().replaceAll('-', '').slice(0, 16);
 
 const routeOf = (path: string): string => path.split('?')[0] ?? path;
+
+/**
+ * Guest pages only call `/api/public/*`, which needs no session, so the Supabase
+ * auth client is loaded lazily and never ships in the guest first-load JS (M7).
+ */
+const accessTokenFor = async (path: string): Promise<string | null> => {
+  if (typeof window === 'undefined' || path.startsWith('/api/public/')) return null;
+  const { getAccessToken } = await import('@/lib/auth/browser');
+  return getAccessToken();
+};
 
 /**
  * `fetch` wrapper that joins the current browser trace: it sends a W3C
@@ -20,7 +28,7 @@ export const apiFetch = async (path: string, init: RequestInit = {}): Promise<Re
   record({ kind: 'request', method, route });
 
   try {
-    const token = typeof window === 'undefined' ? null : await getAccessToken();
+    const token = await accessTokenFor(path);
     const response = await fetch(path, {
       ...init,
       headers: {

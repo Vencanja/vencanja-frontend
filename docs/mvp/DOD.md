@@ -140,7 +140,7 @@ Milestones are done in order. A milestone is done when all of its items are tick
 - [x] Product contains no routes/UI/endpoints for UC-33, UC-50, part of UC-51, UC-52 and UC-53; those features remain available only in the unchanged demo. There is no product feature flag.
 - [ ] Landing page: "Create account"; "Try demo"/guest example link to the separately deployed demo. Demo sign-in buttons and reset exist only in the demo.
 - [ ] Security headers (SPEC §8.1) set and verified (a test or a script that reads the headers from Preview).
-- [ ] Code splitting: guest routes don't load the editor, admin or big album; first-load JS for `/i/:token` ≤ 250 KB gzip, read from `next build` output (no CI gate).
+- [x] Code splitting: guest routes don't load the editor, admin or big album; first-load JS for `/i/:token` ≤ 250 KB gzip, read from `next build` output (no CI gate).
 - [ ] One manual Lighthouse mobile run on Preview for `/i/:token`, `/i/:token/upload` and `/w/:slug/galerija`, results recorded (targets: LCP < 2.5 s, Accessibility ≥ 90).
 - [ ] `npm audit --omit=dev`: no high/critical. Structured logs and provider metrics are visible in Preview; local Prometheus counters are not misrepresented as production-global metrics.
 

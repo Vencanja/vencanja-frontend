@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import type { Language } from '@uspomena/shared';
 
-import { setLocaleCookie } from '@/lib/auth/actions';
+import { setLocaleCookie } from '@/lib/i18n/cookie';
 
 const LANGUAGES: { code: Language; short: string; label: string }[] = [
   { code: 'sr', short: 'SR', label: 'Srpski' },
