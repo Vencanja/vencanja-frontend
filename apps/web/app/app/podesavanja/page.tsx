@@ -2,6 +2,7 @@ import { getProfileById } from '@uspomena/api/server-only';
 import { redirect } from 'next/navigation';
 
 import { AccountSettings } from '@/features/settings/AccountSettings';
+import { EventSettings } from '@/features/settings/EventSettings';
 import { getServerAuth } from '@/lib/auth/server';
 import { getTranslator } from '@/lib/i18n/server';
 
@@ -61,6 +62,7 @@ export default async function SettingsPage() {
           retentionNote: t('settings.retentionNote'),
         }}
       />
+      {profile.role === 'couple' ? <EventSettings origin={process.env.APP_URL ?? 'http://localhost:3000'} /> : null}
     </>
   );
 }

@@ -76,10 +76,6 @@ export async function addGuest(organizer: Organizer, name: string): Promise<stri
   return (body.guest as { token: string }).token;
 }
 
-/** UC-54 – UC-56 settings through the API (the settings screen is not ported yet). */
-export const patchSettings = (organizer: Organizer, settings: Record<string, unknown>) =>
-  api(`/api/weddings/${organizer.eventId}`, 'PATCH', { settings }, organizer.token);
-
 export const listPhotos = async (organizer: Organizer, query = 'status=all') =>
   (await api(`/api/weddings/${organizer.eventId}/photos?${query}`, 'GET', undefined, organizer.token)).photos as {
     id: string;

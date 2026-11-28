@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 
 import { DashboardPhotos } from '@/features/photos/DashboardPhotos';
 import { getServerAuth } from '@/lib/auth/server';
+import { formatDate } from '@/lib/format';
 import { getTranslator } from '@/lib/i18n/server';
 
 export const metadata = { title: 'Pregled · Uspomena' };
@@ -29,7 +30,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   const wedding = toWeddingPayload(event);
   const days = daysUntil(wedding.date);
-  const { t } = await getTranslator();
+  const { t, locale } = await getTranslator(wedding.type);
   const { welcome } = await searchParams;
   const guests = await listGuests(event.id);
   const stats = {
@@ -64,7 +65,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <p data-testid="countdown" style={{ fontFamily: 'var(--serif)', fontSize: 26 }}>
           {countdown}
         </p>
-        <p className="small muted">{wedding.date}</p>
+        <p className="small muted" data-testid="event-date">
+          {formatDate(wedding.date, locale)}
+        </p>
 
         <div className="grid-cards" role="group" aria-label={t('dashboard:stats.label')} style={{ marginTop: 8 }}>
           <div className="stat">

@@ -14,6 +14,14 @@ Three decisions taken at the start of M2 (recorded so they are not silently chan
 
 Evidence: 8 integration tests against the local stack — missing/invalid token `401`, seeded couple profile `200`, profile created for a brand-new auth user `201` (then deleted), deactivated profile `401 accountDisabled`, and a token issued before `tokens_valid_after` `401 sessionExpired`.
 
+## 2026-11-28 — Organizer event and photo settings (UC-54 – UC-56)
+
+`/app/podesavanja` now has the event/photo section from the prototype below the account section: event address (slug, with the resulting QR upload link) and city, auto-approve new photos (UC-55), QR uploads on/off (UC-56), when the guest gallery opens (now / the day after the event / manually, with the manual open switch) and whether the QR link shows the gallery, plus a live "currently open/closed" line from the shared `isGalleryOpen`. It saves with the existing `PATCH /weddings/:id` (M3 validation, e.g. a taken slug, is shown inline). Only organizers (`couple`) see it; the demo-only data reset (UC-57) stays in the demo. The dashboard date is now formatted ("12. jun 2027.") and the dashboard translator uses the event type.
+
+This resolves the gap recorded under "M4: E2E S7–S10": **S8 now turns on auto-approve and turns QR upload off through the settings screen** instead of `PATCH /api/weddings/:id`; the API helper was removed from the E2E helpers.
+
+Evidence: 4 component tests (82 total) — loading, QR link preview, the after-wedding hint without a doubled dot, toggles/mode/manual switch/QR gallery and the exact `PATCH` body, "Odmah" opens immediately, an API validation error is shown and the form kept, failed load; S1 asserts the formatted dashboard date; S8 passes through the UI; full Chromium E2E 21/21, build and build:demo pass.
+
 ## 2026-11-24 — Fixes from the M0–M4 product walkthrough
 
 A full browser walkthrough of the product (fresh signup → onboarding → guests → invitation → RSVP → upload → moderation → album → galleries → ZIP → settings → admin) found four M3-era UI bugs that the existing tests did not catch. All are fixed with tests that fail on the old code:
@@ -23,7 +31,7 @@ A full browser walkthrough of the product (fresh signup → onboarding → guest
 3. **Language switch needed a reload on client pages:** `LocaleProvider` kept the i18next instance from its first render, so after "English" the server parts (title, `<html lang>`) changed but client text stayed Serbian. The instance is now memoized per locale/event type. Covered by a component test (sr → en → ru rerender) and a landing E2E that switches the guest invitation to English and back without a reload.
 4. **Double full stop** in "Galerija se otvara gostima 13. jun 2027..": Serbian dates end with a dot and the sentence adds one. A shared `galleryStatusText` (invitation, gallery, upload pages) collapses a final `..` (Russian "2027 г." keeps its abbreviation dot); unit-tested for sr/en/ru. The frozen demo has the same double dot and is not changed.
 
-Still open (not a bug fix): the organizer settings screen for photo options (UC-54 – UC-56).
+Still open (not a bug fix): the organizer settings screen for photo options (UC-54 – UC-56) — done on 2026-11-28, see above.
 
 ## 2026-11-24 — M4: E2E S7–S10, measurement, upload metrics and demo check
 
