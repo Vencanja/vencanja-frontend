@@ -121,29 +121,50 @@ export const uniqueEventSlug = async (input: CreateEventInput): Promise<string> 
   return uniqueSlug(base, (slug) => used.has(slug));
 };
 
+/** True for Postgres' unique violation on the event slug (another request took it first). */
+const isSlugConflict = (error: unknown): boolean => {
+  const cause = (error as { cause?: { code?: string; constraint_name?: string; constraint?: string } })?.cause;
+  const code = cause?.code ?? (error as { code?: string })?.code;
+  const constraint = cause?.constraint_name ?? cause?.constraint ?? '';
+  return code === '23505' && constraint === 'events_slug_unique';
+};
+
+const SLUG_ATTEMPTS = 5;
+
+/**
+ * Creates the account's event. The slug is chosen from the free ones and the insert
+ * is retried with the next free slug if a concurrent signup with the same names took
+ * it in between (the unique index is the real guard).
+ */
 export const createEvent = async (input: CreateEventInput): Promise<EventRow> => {
   const db = getDb();
   const retentionMonths = env.retentionMonthsDefault();
-  const [created] = await db
-    .insert(events)
-    .values({
-      ownerId: input.ownerId,
-      type: input.type,
-      occasion: input.occasion?.trim() ?? '',
-      slug: await uniqueEventSlug(input),
-      partner1: input.partner1,
-      partner2: input.partner2?.trim() ?? '',
-      date: input.date,
-      city: input.city?.trim() ?? '',
-      invitation: defaultInvitation(input.type, input.locale),
-      settings: DEFAULT_EVENT_SETTINGS,
-      retentionMonths,
-      storageLimitBytes: env.eventStorageLimitMbDefault() * 1_000_000,
-      purgeAt: purgeAtFor(input.date, retentionMonths),
-    })
-    .returning();
-  if (!created) throw new Error('Could not create the event.');
-  return created;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const [created] = await db
+        .insert(events)
+        .values({
+          ownerId: input.ownerId,
+          type: input.type,
+          occasion: input.occasion?.trim() ?? '',
+          slug: await uniqueEventSlug(input),
+          partner1: input.partner1,
+          partner2: input.partner2?.trim() ?? '',
+          date: input.date,
+          city: input.city?.trim() ?? '',
+          invitation: defaultInvitation(input.type, input.locale),
+          settings: DEFAULT_EVENT_SETTINGS,
+          retentionMonths,
+          storageLimitBytes: env.eventStorageLimitMbDefault() * 1_000_000,
+          purgeAt: purgeAtFor(input.date, retentionMonths),
+        })
+        .returning();
+      if (!created) throw new Error('Could not create the event.');
+      return created;
+    } catch (error) {
+      if (!isSlugConflict(error) || attempt >= SLUG_ATTEMPTS) throw error;
+    }
+  }
 };
 
 export const findEventForOwner = async (ownerId: string): Promise<EventRow | null> => {
