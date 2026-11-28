@@ -6,6 +6,8 @@ import { getDb } from '../db/client.ts';
 import { emailLog, events, guests, photoSubscribers, photos, profiles, rateLimits } from '../db/schema.ts';
 import { renderPurgeWarning } from '../emails/purge-warning.ts';
 import { env } from '../env.ts';
+import type { Logger } from 'pino';
+
 import { getLogger } from '../logger.ts';
 import { cronJobDurationSeconds, cronRunsTotal, emailsSentTotal } from '../metrics.ts';
 import { emailSender } from './email.ts';
@@ -50,7 +52,8 @@ const deletionDate = (purgeAt: Date, locale: Language): string =>
     timeZone: 'Europe/Belgrade',
   });
 
-const timed = async <T>(job: string, run: () => Promise<T>): Promise<T> => {
+/** Runs one cron job with its duration/outcome metrics; a failure is logged and rethrown. */
+export const timed = async <T>(job: string, run: () => Promise<T>, log: Logger = getLogger()): Promise<T> => {
   const stop = cronJobDurationSeconds.startTimer({ job });
   try {
     const result = await run();
@@ -58,7 +61,7 @@ const timed = async <T>(job: string, run: () => Promise<T>): Promise<T> => {
     return result;
   } catch (error) {
     cronRunsTotal.inc({ job, outcome: 'error' });
-    getLogger().error({ job, err: error instanceof Error ? error.message : String(error) }, 'cron job failed');
+    log.error({ job, err: error instanceof Error ? error.message : String(error) }, 'cron job failed');
     throw error;
   } finally {
     stop();
@@ -210,12 +213,13 @@ export const cleanRateLimits = async (now: Date): Promise<number> => {
   return removed.length;
 };
 
-export const runDailyCron = async (now: Date = new Date()): Promise<CronSummary> => {
+/** `log` is the request's child logger, so cron records carry its requestId/traceId. */
+export const runDailyCron = async (now: Date = new Date(), log: Logger = getLogger()): Promise<CronSummary> => {
   // Warnings run before the purge so an event due today is never warned afterwards.
-  const warning = await timed('warn', () => sendPurgeWarnings(now));
-  const purged = await timed('purge', () => purgeDueEvents(now));
-  const staleUploads = await timed('stale_uploads', () => removeStaleUploads(now));
-  const rateLimitRows = await timed('rate_limits', () => cleanRateLimits(now));
+  const warning = await timed('warn', () => sendPurgeWarnings(now), log);
+  const purged = await timed('purge', () => purgeDueEvents(now), log);
+  const staleUploads = await timed('stale_uploads', () => removeStaleUploads(now), log);
+  const rateLimitRows = await timed('rate_limits', () => cleanRateLimits(now), log);
   const summary = {
     now: now.toISOString(),
     warned: warning.warned,
@@ -224,6 +228,6 @@ export const runDailyCron = async (now: Date = new Date()): Promise<CronSummary>
     staleUploads,
     rateLimitRows,
   };
-  getLogger().info({ cron: 'daily', ...summary }, 'cron daily finished');
+  log.info({ cron: 'daily', ...summary }, 'cron daily finished');
   return summary;
 };

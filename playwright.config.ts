@@ -1,5 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// CI starts its own dev server without `.env.local`; S14 calls the daily cron, so the
+// server and the tests share one throwaway secret. Locally the `.env.local` value is used.
+if (process.env.CI && !process.env.CRON_SECRET) process.env.CRON_SECRET = 'e2e-ci-cron-secret';
+
 /**
  * E2E tests run against the local stack only (DOD §1.1): Next.js with the mounted
  * API on :3000, local Supabase for data. Playwright starts the dev server itself

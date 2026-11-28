@@ -76,6 +76,46 @@ export async function addGuest(organizer: Organizer, name: string): Promise<stri
   return (body.guest as { token: string }).token;
 }
 
+/** Moves the event date (organizer API); `purge_at` follows (SYS-9). */
+export const setEventDate = (organizer: Organizer, date: string) =>
+  api(`/api/weddings/${organizer.eventId}`, 'PATCH', { date }, organizer.token);
+
+/** Runs the daily cron with an injected time (local/test only; needs CRON_SECRET in the server env). */
+export const runCron = async (now: Date) => {
+  const response = await fetch(`${BASE}/api/cron/daily?now=${encodeURIComponent(now.toISOString())}`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${env.CRON_SECRET ?? ''}` },
+  });
+  expect(response.status).toBe(200);
+  return (await response.json()) as { warned: number; purged: number };
+};
+
+/** Object names under a Storage prefix (service role, local only). */
+export const storageObjects = async (prefix: string): Promise<string[]> => {
+  const response = await fetch(`${supabaseUrl}/storage/v1/object/list/photos`, {
+    method: 'POST',
+    headers: { apikey: serviceKey, authorization: `Bearer ${serviceKey}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ prefix, limit: 100 }),
+  });
+  return ((await response.json()) as { name: string }[]).map((entry) => entry.name);
+};
+
+/** The event as the organizer API returns it. */
+export const currentWedding = async (organizer: Organizer) =>
+  (await api('/api/weddings/current', 'GET', undefined, organizer.token)).wedding as {
+    id: string;
+    slug: string;
+    purgeAt: string;
+    purgedAt: string | null;
+  };
+
+/** YYYY-MM-DD for "today ± days, minus N calendar months" (so purge_at lands near today). */
+export const dateShifted = (days: number, months: number): string => {
+  const date = new Date(Date.now() + days * 86_400_000);
+  date.setUTCMonth(date.getUTCMonth() - months);
+  return date.toISOString().slice(0, 10);
+};
+
 export const listPhotos = async (organizer: Organizer, query = 'status=all') =>
   (await api(`/api/weddings/${organizer.eventId}/photos?${query}`, 'GET', undefined, organizer.token)).photos as {
     id: string;

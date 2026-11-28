@@ -4,6 +4,7 @@ import { Hono, type Context } from 'hono';
 
 import { env } from '../env.ts';
 import { errorBody, type AppEnv } from '../http.ts';
+import { getLogger } from '../logger.ts';
 import { readBearerToken } from '../services/auth.ts';
 import { runDailyCron } from '../services/cron.ts';
 
@@ -31,7 +32,8 @@ const handler = async (c: Context<AppEnv>) => {
     if (Number.isNaN(parsed.getTime())) return c.json(errorBody(c, 'badRequest'), 422);
     now = parsed;
   }
-  return c.json(await runDailyCron(now));
+  const log = getLogger().child({ requestId: c.get('requestId'), traceId: c.get('traceId') });
+  return c.json(await runDailyCron(now, log));
 };
 
 export const cronRoutes = new Hono<AppEnv>().get('/cron/daily', handler).post('/cron/daily', handler);

@@ -5,7 +5,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { app } from '../src/app.ts';
 import { closeDb, getDb } from '../src/db/client.ts';
 import { emailLog, events, guests, photoSubscribers, photos, profiles, rateLimits } from '../src/db/schema.ts';
+import { createLogger, resetLoggerForTests } from '../src/logger.ts';
 import { registry } from '../src/metrics.ts';
+import { timed } from '../src/services/cron.ts';
 import { recordingEmailSender, setEmailSenderForTests } from '../src/services/email.ts';
 
 /**
@@ -338,5 +340,37 @@ describe('/api/cron/daily', () => {
       expect(text).toMatch(new RegExp(`cron_runs_total\\{job="${job}",outcome="ok"\\} \\d+`));
     }
     expect(text).toContain('cron_job_duration_seconds_bucket');
+  });
+
+  it('logs the run with the request correlation IDs and counts a failed job (metrics + logs)', async () => {
+    setEmailSenderForTests(recordingEmailSender());
+    const lines: Record<string, unknown>[] = [];
+    const sink = { write: (line: string) => void lines.push(JSON.parse(line) as Record<string, unknown>) };
+    // Test runs set LOG_LEVEL=silent; this capturing logger records info and above.
+    const capture = () => Object.assign(createLogger(sink), { level: 'info' });
+    resetLoggerForTests(capture());
+    try {
+      const response = await cron(new Date());
+      expect(response.status).toBe(200);
+      const finished = lines.find((line) => line.msg === 'cron daily finished');
+      expect(finished).toMatchObject({
+        requestId: response.headers.get('x-request-id'),
+        traceId: response.headers.get('x-trace-id'),
+        cron: 'daily',
+      });
+
+      const log = capture().child({ requestId: 'req-cron-fail' });
+      await expect(timed('purge', () => Promise.reject(new Error('storage down')), log)).rejects.toThrow(
+        'storage down',
+      );
+      expect(lines.find((line) => line.msg === 'cron job failed')).toMatchObject({
+        job: 'purge',
+        err: 'storage down',
+        requestId: 'req-cron-fail',
+      });
+      expect(await registry.metrics()).toMatch(/cron_runs_total\{job="purge",outcome="error"\} [1-9]/);
+    } finally {
+      resetLoggerForTests();
+    }
   });
 });

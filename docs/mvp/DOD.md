@@ -126,12 +126,12 @@ Milestones are done in order. A milestone is done when all of its items are tick
 ### M6 – Privacy and data retention
 
 - [x] UC-87 `/privatnost`, `/uslovi` (draft, 3 languages) and every link to them.
-- [ ] No analytics in the MVP (UC-86 deferred): no analytics script, tracking cookie or consent bar on any page (test); the privacy page says so.
+- [x] No analytics in the MVP (UC-86 deferred): no analytics script, tracking cookie or consent bar on any page (test); the privacy page says so.
 - [x] UC-84 account deletion (`DELETE /auth/me`): DB, Storage and the Supabase Auth user; the user is signed out (no confirmation email).
 - [x] UC-88 retention and per-account storage limit (default 50 MB, superadmin-adjustable) in admin, including storage usage; UC-89 display in settings and on the dashboard.
 - [x] `GET /cron/daily` with `CRON_SECRET`: SYS-9, SYS-10 (one 30-day warning), SYS-11, `rate_limits` cleanup; local authenticated invocation with injected time works. Vercel Cron `0 1 * * *` UTC is configured in M7.
 - [x] Archived state (SYS-9) on guest pages and in the organizer app.
-- [ ] Tests: integration tests for the cron (time is injected; deletion really removes files from Storage; idempotency; recalculation after a date change); E2E scenarios S13, S14. Cron success/failure metrics and correlated logs are verified.
+- [x] Tests: integration tests for the cron (time is injected; deletion really removes files from Storage; idempotency; recalculation after a date change); E2E scenarios S13, S14. Cron success/failure metrics and correlated logs are verified.
 
 ### M7 – Cut-feature verification, cloud integration, landing page, finishing
 

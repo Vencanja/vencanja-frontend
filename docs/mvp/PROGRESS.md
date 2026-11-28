@@ -2,6 +2,27 @@
 
 One entry per completed milestone: what was done, what wasn't, known issues. Tasks and their evidence live in [`DOD.md`](DOD.md); deviations and tooling decisions live in [`DECISIONS.md`](DECISIONS.md).
 
+## M6 – Privacy and data retention (complete)
+
+**Done**
+
+- UC-87 draft privacy and terms pages (`/privatnost`, `/uslovi`, sr/en/ru) linked from every page and from the upload page; the privacy page states there is no analytics (UC-86 deferred, S15).
+- UC-84 `DELETE /auth/me` with slug confirmation: Storage objects, DB rows and the Supabase Auth user are removed and the organizer is signed out (no confirmation email, lean scope).
+- UC-88/89: superadmin sets retention (1–60 months) and the storage limit (default 50 MB) and sees usage and the deletion date; organizers see the deletion date in Settings and a 30-day bar on the dashboard.
+- `GET|POST /api/cron/daily` behind `CRON_SECRET` (constant-time check; `?now=` only outside production): SYS-10 one 30-day warning email (claimed, deduplicated in `email_log`, released on failure), SYS-9 purge (Storage first, then DB, `purged_at`), SYS-11 stale uploads (>24 h) and `rate_limits` cleanup.
+- Archived state: guest invitation/upload/gallery pages show "archived", write endpoints return `409 eventArchived`, the organizer app shows "Podaci su obrisani".
+- Observability: `cron_runs_total{job,outcome}`, `cron_job_duration_seconds`; cron log records carry the request's `requestId`/`traceId`.
+- Tests: 113 integration, 95 component, 79 shared + 71 API unit; Playwright S13 (account deletion), S14 (cron warning email in Mailpit, then purge and archived pages) and S15 (no analytics) — 27 Chromium tests locally; CI also runs WebKit.
+
+**Not done / deferred**
+
+- Vercel Cron (`0 1 * * *` UTC) and the production `CRON_SECRET` are configured in M7. Legal texts are drafts with placeholders until legal review.
+
+**Known issues**
+
+- A cron run at the real time purges every due event in the database it points at; E2E S14 therefore moves only its own event's date. Never point a local cron run at shared data.
+- After restarting `next dev` with a stale `apps/web/.next`, pages entered a Fast Refresh reload loop that failed E2E; deleting `apps/web/.next` fixed it.
+
 ## M5 – "Photos are ready" email (complete)
 
 **Done**
