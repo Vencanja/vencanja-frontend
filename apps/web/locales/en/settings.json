@@ -39,5 +39,16 @@
     "confirmTitle": "Reset demo data?",
     "confirm": "Reset",
     "confirmText": "All changes (guests, photos, album, requests) will be deleted and replaced with the initial demo data."
+  },
+  "deleteAccount": {
+    "title": "Delete account",
+    "text": "Permanently delete your account, event, guests, photos and all messages.",
+    "button": "Delete account",
+    "dialogTitle": "Delete the account?",
+    "dialogText": "The account, event, guests, photos and all messages are deleted immediately and permanently. This cannot be undone.",
+    "download": "Download the photos before deleting",
+    "confirmLabel": "Type the event address ({{slug}}) to confirm",
+    "confirm": "Delete permanently",
+    "failed": "Deleting failed: {{message}}"
   }
 }

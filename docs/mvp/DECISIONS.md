@@ -14,6 +14,16 @@ Three decisions taken at the start of M2 (recorded so they are not silently chan
 
 Evidence: 8 integration tests against the local stack — missing/invalid token `401`, seeded couple profile `200`, profile created for a brand-new auth user `201` (then deleted), deactivated profile `401 accountDisabled`, and a token issued before `tokens_valid_after` `401 sessionExpired`.
 
+## 2026-11-28 — M6: account self-deletion (UC-84, lean scope)
+
+`DELETE /api/auth/me` with `{ confirmSlug }` reuses the superadmin delete (UC-76): Storage files, then the Supabase Auth user, then the profile, whose foreign keys cascade to the event, guests, photos, subscribers and messages. The typed address is trimmed and compared case-insensitively with the event slug; a mismatch is `422 confirmSlugMismatch` (new sr/en/ru message) and deletes nothing. The superadmin gets `403`. An account without an event (onboarding not finished) can delete without a slug. Per the lean scope, no confirmation email is sent.
+
+Settings gains a "Delete account" section. Its dialog explains what is deleted, links to Photos for downloading originals first, and enables "Trajno obriši" only once the address matches; on success the local session is closed and the user lands on `/`.
+
+**Shared fix:** `Modal` re-ran its open effect whenever `onClose` changed, so a dialog with an inline close handler and parent-held input state moved focus to the close button on every keystroke. The effect now runs once per opening and reads the latest `onClose` through a ref.
+
+Evidence: 3 integration tests against real Storage/Auth — 401, superadmin 403, a wrong address keeps everything, and a confirmed delete removes all objects, the event, guests, photos, the profile and the Auth user (old token 401, admin lookup 404, the guest link 404). 2 component tests (the button enables only on an exact match, DELETE body, sign-out; an API error keeps the session).
+
 ## 2026-11-28 — v1.6 lean MVP scope (owner approval)
 
 After M5 the owner asked to make the remaining scope (M6–M8) lighter, and approved these changes in the session on 2026-11-28. They are recorded in SPEC "Lean MVP scope", which overrides conflicting text, and in DOD v1.6.

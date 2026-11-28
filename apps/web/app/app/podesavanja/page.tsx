@@ -1,7 +1,8 @@
-import { getProfileById } from '@uspomena/api/server-only';
+import { findEventForOwner, getProfileById } from '@uspomena/api/server-only';
 import { redirect } from 'next/navigation';
 
 import { AccountSettings } from '@/features/settings/AccountSettings';
+import { DeleteAccount } from '@/features/settings/DeleteAccount';
 import { EventSettings } from '@/features/settings/EventSettings';
 import { getServerAuth } from '@/lib/auth/server';
 import { getTranslator } from '@/lib/i18n/server';
@@ -16,6 +17,7 @@ export default async function SettingsPage() {
   const profile = await getProfileById(data.user.id);
   if (!profile) redirect('/onboarding');
 
+  const event = profile.role === 'couple' ? await findEventForOwner(profile.id) : null;
   const { t } = await getTranslator();
   return (
     <>
@@ -63,6 +65,7 @@ export default async function SettingsPage() {
         }}
       />
       {profile.role === 'couple' ? <EventSettings origin={process.env.APP_URL ?? 'http://localhost:3000'} /> : null}
+      {event ? <DeleteAccount slug={event.slug} /> : null}
     </>
   );
 }

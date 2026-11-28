@@ -57,7 +57,16 @@ import srNotifications from '../../../locales/sr/notifications.json';
 import srCelebrationNotifications from '../../../locales/sr/celebration/notifications.json';
 
 export type Namespace =
-  'auth' | 'common' | 'dashboard' | 'guests' | 'invite' | 'templates' | 'photos' | 'bigAlbum' | 'settings' | 'notifications';
+  | 'auth'
+  | 'common'
+  | 'dashboard'
+  | 'guests'
+  | 'invite'
+  | 'templates'
+  | 'photos'
+  | 'bigAlbum'
+  | 'settings'
+  | 'notifications';
 
 type Resources = Record<string, Record<string, unknown>>;
 
@@ -171,7 +180,18 @@ export const createI18nInstance = (locale: Language, eventType: 'wedding' | 'cel
     lng: locale,
     fallbackLng: 'sr',
     supportedLngs: ['sr', 'en', 'ru'],
-    ns: ['auth', 'common', 'dashboard', 'guests', 'invite', 'templates', 'photos', 'bigAlbum', 'settings', 'notifications'],
+    ns: [
+      'auth',
+      'common',
+      'dashboard',
+      'guests',
+      'invite',
+      'templates',
+      'photos',
+      'bigAlbum',
+      'settings',
+      'notifications',
+    ],
     defaultNS: 'auth',
     initAsync: false,
     interpolation: { escapeValue: false },
