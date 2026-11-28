@@ -125,7 +125,7 @@ Milestones are done in order. A milestone is done when all of its items are tick
 
 ### M6 – Privacy and data retention
 
-- [ ] UC-87 `/privatnost`, `/uslovi` (draft, 3 languages) and every link to them.
+- [x] UC-87 `/privatnost`, `/uslovi` (draft, 3 languages) and every link to them.
 - [ ] No analytics in the MVP (UC-86 deferred): no analytics script, tracking cookie or consent bar on any page (test); the privacy page says so.
 - [x] UC-84 account deletion (`DELETE /auth/me`): DB, Storage and the Supabase Auth user; the user is signed out (no confirmation email).
 - [x] UC-88 retention and per-account storage limit (default 50 MB, superadmin-adjustable) in admin, including storage usage; UC-89 display in settings and on the dashboard.

@@ -125,5 +125,10 @@
   },
   "meta": {
     "title": "Uspomena · pozivnice i album venčanja"
+  },
+  "legal": {
+    "privacy": "Politika privatnosti",
+    "terms": "Uslovi korišćenja",
+    "footerAria": "Pravne informacije"
   }
 }

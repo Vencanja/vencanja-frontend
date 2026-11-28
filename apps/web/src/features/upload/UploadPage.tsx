@@ -588,7 +588,11 @@ export function UploadPage({
             >
               <Icon name="lock" style={{ color: 'var(--gold)', flexShrink: 0 }} />
               <p className="xs" style={{ color: 'var(--ink-2)', flex: 1 }}>
-                {t('upload.privacy')} {galleryStatus}
+                {t('upload.privacy')} {galleryStatus} {t('upload.acceptTermsBefore')}{' '}
+                <a href="/uslovi" target="_blank" rel="noreferrer">
+                  {t('upload.acceptTermsLink')}
+                </a>
+                .
               </p>
             </div>
           </div>

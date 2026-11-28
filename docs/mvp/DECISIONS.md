@@ -14,6 +14,17 @@ Three decisions taken at the start of M2 (recorded so they are not silently chan
 
 Evidence: 8 integration tests against the local stack — missing/invalid token `401`, seeded couple profile `200`, profile created for a brand-new auth user `201` (then deleted), deactivated profile `401 accountDisabled`, and a token issued before `tokens_valid_after` `401 sessionExpired`.
 
+## 2026-11-28 — M6: legal pages (UC-87, draft)
+
+`/privatnost` and `/uslovi` are server-rendered in the cookie language (sr/en/ru) from `apps/web/src/legal/content.ts`. That file is marked "DRAFT – pending legal review" in the code, not on the page.
+
+- **Privacy content (from the SPEC template):** the controller and contact; data for organizers, guests and technical data (hashed IP keys kept at most a day, EXIF/GPS removed); purposes and legal basis; retention (3 months after the event by default, one email 30 days before, account deletion at any time); the processors Supabase, Vercel and Resend; **no analytics or tracking cookies** (lean scope; only session and language cookies); rights under ZZPL/GDPR and the Commissioner.
+- **Terms content:** the free service; organizer responsibility; photo permissions and the takedown rule; the 50 MB / 30 MB limits; retention; "as is"; changes and contact.
+- **Placeholders (owner action, Q3 launch gate):** the controller's name, address and registration number and the privacy contact email are visible `[…]` placeholders in all three languages. The legal review remains a public-launch gate (M8).
+- **Links:** a small footer in the root layout links both documents from every page (landing, guest invitation/gallery/upload, organizer app, admin). The upload page adds "Slanjem slika prihvatate uslove korišćenja". Signup already links both and stores `LEGAL_VERSIONS` (`2026-11-22-draft`). The onboarding link for Google users isn't needed while Google sign-in is hidden (lean scope).
+
+Evidence: 5 component tests (the same section count in every language; privacy names the three processors, the 3-month and 30-day rules, ZZPL/GDPR and "no analytics", and keeps the controller placeholder; rendering with the cross-link). `curl` against the dev server: `/privatnost` returns `200`, `/uslovi` with `lang=en` renders "Terms of use", and the guest invitation contains the footer link.
+
 ## 2026-11-28 — M6: archived state (SYS-9)
 
 - **API:** after the purge, `PublicWedding` and `PublicGallery` carry `archived: true`, and the gallery is closed with no photos. New guests, imports, QR uploads, QR "notify me" and photo notifications answer `409 eventArchived` (new sr/en/ru message). Organizer settings stay editable, but no data comes back (SYS-9 is irreversible).
