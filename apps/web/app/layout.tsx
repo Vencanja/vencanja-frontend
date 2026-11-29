@@ -12,6 +12,8 @@ import '../styles/theme.css';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
+import { Analytics } from '@vercel/analytics/next';
+
 import { HydrationMarker } from '@/components/HydrationMarker';
 import { getLocale } from '@/lib/i18n/locale';
 import { createTranslator } from '@/lib/i18n/server';
@@ -28,6 +30,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         <HydrationMarker />
         {children}
+        {/* Anonymous, cookieless Vercel Web Analytics (UC-86, owner-approved 2026-11-29);
+            disclosed on the privacy page; no consent bar (SPEC §1.3 lean scope). */}
+        <Analytics />
         {/* UC-87: the legal pages are linked from every page (landing, guest pages, app). */}
         <footer
           aria-label={t('common:legal.footerAria')}

@@ -98,10 +98,12 @@ test('S14 cron warns, then deletes; the gallery is archived and the organizer is
   await expect(guest.getByRole('heading', { name: 'Ovaj događaj je arhiviran' })).toBeVisible();
 });
 
-/** S15 (lean scope): no page loads analytics or shows a consent bar. */
-test('S15 no analytics script, request or consent bar on any page', async ({ page }) => {
-  const analytics =
-    /vercel-insights|_vercel\/insights|va\.vercel-scripts|vitals\.vercel|google-analytics|googletagmanager|plausible|segment\.(io|com)|mixpanel|hotjar/i;
+/** S15 (lean scope): only Vercel Web Analytics; no third-party analytics and no consent bar. */
+test('S15 only Vercel Web Analytics; no third-party analytics, consent bar or tracking cookies', async ({ page }) => {
+  // Vercel's own anonymous insights are allowed (owner-approved 2026-11-29, UC-86);
+  // any third-party analytics script or request is still a failure.
+  const vercelInsights = /vercel-insights|_vercel\/insights|va\.vercel-scripts|vitals\.vercel/i;
+  const analytics = /google-analytics|googletagmanager|plausible|segment\.(io|com)|mixpanel|hotjar/i;
   const seen: string[] = [];
   page.on('request', (request) => {
     if (analytics.test(request.url())) seen.push(request.url());
@@ -123,6 +125,14 @@ test('S15 no analytics script, request or consent bar on any page', async ({ pag
       scripts.filter((src) => analytics.test(src)),
       path,
     ).toEqual([]);
+    // The Vercel insights script, when injected, is either the same-origin production
+    // script or the official development debug script.
+    expect(
+      scripts
+        .filter((src) => vercelInsights.test(src))
+        .every((src) => src.startsWith('/_vercel/insights/') || src === 'https://va.vercel-scripts.com/v1/script.debug.js'),
+      path,
+    ).toBe(true);
     await expect(page.getByRole('button', { name: /^(Prihvati|Accept|Принять)$/ })).toHaveCount(0);
   }
   expect(seen).toEqual([]);

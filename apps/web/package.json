@@ -17,6 +17,7 @@
     "@supabase/supabase-js": "^2.119.2",
     "@uspomena/api": "^0.1.0",
     "@uspomena/shared": "^0.1.0",
+    "@vercel/analytics": "^2.0.1",
     "client-zip": "2.5.1",
     "i18next": "^25.10.10",
     "next": "16.4.6",

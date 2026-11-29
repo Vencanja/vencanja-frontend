@@ -59,7 +59,7 @@ export const PRIVACY: Record<Language, LegalDocument> = {
       {
         heading: 'Analitika i kolačići',
         paragraphs: [
-          'Ne koristimo analitiku posete ni kolačiće za praćenje. Koristimo samo neophodne kolačiće: prijavu (sesija) i izabrani jezik.',
+          'Koristimo Vercel Web Analytics — anonimnu, bez-kolačiće analitiku posete (zbirni pregled poseta i pregleda stranica), bez kolačića za praćenje i bez profila posetioca. Koristimo samo neophodne kolačiće: prijavu (sesija) i izabrani jezik.',
         ],
       },
       {
@@ -108,7 +108,7 @@ export const PRIVACY: Record<Language, LegalDocument> = {
       {
         heading: 'Analytics and cookies',
         paragraphs: [
-          'We use no visit analytics and no tracking cookies. We use only necessary cookies: sign-in (session) and the chosen language.',
+          'We use Vercel Web Analytics — anonymous, cookieless visit analytics (aggregated visits and page views), with no tracking cookies and no visitor profiles. We use only necessary cookies: sign-in (session) and the chosen language.',
         ],
       },
       {
@@ -157,7 +157,7 @@ export const PRIVACY: Record<Language, LegalDocument> = {
       {
         heading: 'Аналитика и cookies',
         paragraphs: [
-          'Мы не используем аналитику посещений и отслеживающие cookies. Используются только необходимые cookies: вход (сессия) и выбранный язык.',
+          'Мы используем Vercel Web Analytics — анонимную аналитику посещений без cookies (агрегированные визиты и просмотры страниц), без отслеживающих cookies и профилей посетителей. Используются только необходимые cookies: вход (сессия) и выбранный язык.',
         ],
       },
       {

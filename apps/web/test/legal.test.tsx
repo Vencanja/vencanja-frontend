@@ -25,9 +25,13 @@ describe('legal pages (UC-87)', () => {
       expect(body).toMatch(/30/);
       expect(body).toMatch(/ZZPL/);
       expect(body).toMatch(/GDPR/);
-      // Lean scope: no analytics is used.
+      // Vercel Web Analytics is used (owner-approved 2026-11-29); the copy must disclose it.
       expect(body).toMatch(
-        { sr: /Ne koristimo analitiku/, en: /We use no visit analytics/, ru: /не используем аналитику/ }[lang],
+        {
+          sr: /Koristimo Vercel Web Analytics/,
+          en: /We use Vercel Web Analytics/,
+          ru: /Мы используем Vercel Web Analytics/,
+        }[lang],
       );
       // The controller identity is a visible placeholder until the owner fills it in (Q3).
       expect(body).toMatch(/\[[^\]]+\]/);
