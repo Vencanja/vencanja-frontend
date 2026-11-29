@@ -67,9 +67,11 @@ test('concurrent SSR renders keep locale and event wording separate and stay pri
   const russianHtml = await russian.text();
 
   // Different languages, different event types, no cross-contamination.
+  // Word-boundary matching: the RSC payload mentions the @vercel/analytics
+  // "Analytics" module on every page, and a plain substring check would match it.
   expect(englishHtml).toContain('Open the invitation');
-  expect(englishHtml).toContain('Ana');
-  expect(englishHtml).toContain('Marko');
+  expect(englishHtml).toMatch(/\bAna\b/);
+  expect(englishHtml).toMatch(/\bMarko\b/);
   expect(englishHtml).toContain('Jelena Petrović');
   expect(englishHtml).not.toContain('18. rođendan');
   expect(englishHtml).not.toContain('приглашает вас на праздник');
@@ -79,7 +81,7 @@ test('concurrent SSR renders keep locale and event wording separate and stay pri
   expect(russianHtml).toContain('Mila Jovanović');
   expect(russianHtml).toContain('приглашает вас на праздник');
   expect(russianHtml).not.toContain('Open the invitation');
-  expect(russianHtml).not.toContain('Ana');
+  expect(russianHtml).not.toMatch(/\b(Ana|Marko|Jelena Petrović)\b/);
 });
 
 async function signOut(page: Page): Promise<void> {
