@@ -69,6 +69,14 @@ Exact generated local values come from the Supabase CLI, not from committed exam
 - **Resend:** test/allow-listed Preview behavior; verified production domain, SPF and DKIM.
 - **Vercel:** correct root/app directory, locked Node major, environment separation, controlled migration job and UTC cron `0 1 * * *`.
 
+### 4.1 Staging / Preview (set up 2026-11-29)
+
+- **GitHub:** `Vencanja/vencanja-frontend` (organization). The Vercel GitHub app is installed on the organization.
+- **Supabase:** project `uspomena-staging` (eu-central-1, free plan). Schema from `packages/api/db/migrations` (recorded in `drizzle.__drizzle_migrations`), private `photos` bucket, Auth Site URL / redirect `https://uspomena-git-specs-mvp-fbrg141s-projects.vercel.app/**`, HTTPS Send Email Hook to `/api/hooks/auth-email`.
+- **Vercel:** project `uspomena`, root `apps/web`, Node 24.x, production branch `main` (production deploys only after the consolidated PR merges). Every push to `specs/mvp` builds a Preview; the branch URL is the Preview `APP_URL`. Vercel Authentication is off for this project so the auth hook, cron and guest links reach Previews.
+- **Preview variables:** public Supabase URL/key, `APP_URL` (branch-scoped), `EMAIL_DRIVER=resend`, `EMAIL_FROM=Uspomena <onboarding@resend.dev>` (Resend test sender until a domain is verified), `EMAIL_ALLOWLIST`, `METRICS_ENABLED=false`, `NEXT_PUBLIC_DIAGNOSTICS_ENABLED=true`; sensitive: `DATABASE_URL` (transaction pooler, port 6543), `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_AUTH_HOOK_SECRET` (`whsec_…`, without `v1,`), `RESEND_API_KEY`, `CRON_SECRET`. None of these are set for Production yet.
+- **Cron on Preview:** Vercel runs crons on production only; trigger Preview runs with `POST /api/cron/daily` and `Authorization: Bearer $CRON_SECRET`.
+
 ## 5. Canonical root scripts
 
 M0/M1 establish these names so prompts, CI and developers do not invent different commands:
