@@ -593,6 +593,15 @@ The frozen demo pins React 18 while the product uses React 19, and npm hoists ex
 
 ESLint (flat config, `eslint-config-next` core-web-vitals + TypeScript, Prettier last) runs over the whole repository with `--max-warnings=0`. The frozen `apps/demo` is linted only for plain JavaScript/React mistakes: Next.js-only advice and rules that would force a refactor of frozen code (`@next/next/no-img-element`, `react-hooks/exhaustive-deps`, `jsx-a11y/role-supports-aria-props`, `import/no-anonymous-default-export` and the React Compiler hook rules) are disabled for that path. Prettier runs on code (`apps/web`, `packages/*`, root configs) but ignores `apps/demo` and the specification/reference documents (`docs/`, `AGENTS.md`, `API.md`, `USE_CASES.txt`), which are authored separately and would otherwise produce a large unrelated diff. ESLint is pinned to 9.39.5 because some plugins used by `eslint-config-next` do not declare ESLint 10 peer support yet. No product behavior changes.
 
+## 2026-11-29 — M7: running E2E against a Vercel Preview
+
+`e2e/security.spec.ts` is designed to also run against a deployed Preview by setting `E2E_BASE_URL` (its header assertions use the deployment, and its seeded `/i/seedguest001` paths render the localized not-found page, which still carries the nonce and hydrates). Two `playwright.config.ts` changes make that usable without loosening any security or test guarantee:
+
+- `webServer` is defined only when the base URL is `http://localhost`; with `E2E_BASE_URL` pointed at a Preview, Playwright no longer boots an unused local Next.js/Supabase stack. Local and CI runs are unchanged (verified by running the spec locally, 4/4).
+- All E2E requests send Vercel's documented `x-vercel-skip-toolbar: 1` automation header. Without it, Vercel injects the Preview Toolbar (`vercel.live`) into HTML responses and the strict CSP correctly blocks its iframe, which turned the hydration test into CSP-violation noise. The CSP itself is untouched and the same spec asserts there are no other CSP violations on the Preview. Source: https://vercel.com/docs/vercel-toolbar/managing-toolbar
+
+No product behavior, UC or API requirement changes; the spec passed 4/4 (Chromium + iPhone WebKit) against the Preview.
+
 ## 2026-11-22 — M0: `packages/shared` scope and gallery time zone
 
 `packages/shared` ports the prototype enums, the gallery/companion/RSVP/phone/slug rules and the sr/en/ru messages, together with its own Vitest suite and coverage thresholds. Three deliberate differences: the demo-only design-request enums are not ported (the feature is cut from the product, SPEC §1.3), the mock-only `routeNotFound` and cut-feature `phoneRequiredForDesigner`/`describeRequest` messages are not ported, and `isGalleryOpen` evaluates the `after_wedding` day in Europe/Belgrade for every caller instead of the browser zone (SPEC §6.6 item 5), covered by summer/winter midnight tests. The frozen demo keeps its own copies. Unit tests for the shared package pass with 100% lines and 98.5% branches (threshold 90%).
