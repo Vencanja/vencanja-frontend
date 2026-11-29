@@ -60,7 +60,9 @@ const guest = {
   photoNotify: { email: 'jelena@uspomena.test', requestedAt: '2026-11-22T10:00:00.000Z', sentAt: null },
 };
 
-beforeEach(() => mockedFetch.mockReset());
+beforeEach(() => {
+  mockedFetch.mockReset();
+});
 afterEach(() => vi.restoreAllMocks());
 
 const withProvider = (ui: React.ReactElement) => render(<LocaleProvider locale="sr">{ui}</LocaleProvider>);
@@ -195,6 +197,7 @@ describe('InvitationExperience (UC-58 – UC-64)', () => {
         wedding={{
           ...wedding,
           settings: { allowGeneralUpload: true },
+          archived: false,
           gallery: { open: false, mode: 'after_wedding', opensAt: '2027-06-13', viaQr: true },
         }}
       />,

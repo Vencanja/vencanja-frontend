@@ -131,6 +131,26 @@ const MESSAGES = {
     en: 'The gallery is not open to guests yet. Open it in settings, then send the notification.',
     ru: 'Галерея ещё не открыта для гостей. Откройте её в настройках, а затем отправьте уведомление.',
   },
+  retentionRange: {
+    sr: 'Rok čuvanja mora biti od 1 do 60 meseci.',
+    en: 'The retention period must be between 1 and 60 months.',
+    ru: 'Срок хранения должен быть от 1 до 60 месяцев.',
+  },
+  storageLimitRange: {
+    sr: 'Ograničenje prostora mora biti od 1 do 200.000 MB.',
+    en: 'The storage limit must be between 1 and 200,000 MB.',
+    ru: 'Лимит хранилища должен быть от 1 до 200 000 МБ.',
+  },
+  confirmSlugMismatch: {
+    sr: 'Upisana adresa se ne poklapa sa adresom vašeg događaja.',
+    en: 'The address you typed does not match your event address.',
+    ru: 'Введённый адрес не совпадает с адресом вашего события.',
+  },
+  eventArchived: {
+    sr: 'Ovaj događaj je arhiviran: podaci su obrisani po isteku roka čuvanja.',
+    en: 'This event has been archived: its data was deleted when the retention period ended.',
+    ru: 'Это событие архивировано: данные удалены по истечении срока хранения.',
+  },
   emailTaken: {
     sr: 'Nalog sa ovim emailom već postoji.',
     en: 'An account with this email already exists.',

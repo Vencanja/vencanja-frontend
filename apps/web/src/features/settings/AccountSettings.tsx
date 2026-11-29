@@ -284,7 +284,11 @@ export function AccountSettings({
             </button>
           ))}
         </div>
-        <p className="xs muted">{copy.retentionNote}</p>
+        {copy.retentionNote ? (
+          <p className="xs muted" data-testid="retention-note">
+            {copy.retentionNote}
+          </p>
+        ) : null}
       </section>
     </div>
   );

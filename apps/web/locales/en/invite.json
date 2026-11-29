@@ -90,7 +90,9 @@
     "someFailed_one": "{{count}} photo wasn’t sent. Try again or skip it.",
     "someFailed_other": "{{count}} photos weren’t sent. Try again or skip them.",
     "finish": "Finish",
-    "progressAria": "Overall upload progress"
+    "progressAria": "Overall upload progress",
+    "acceptTermsBefore": "By sending photos you accept the",
+    "acceptTermsLink": "terms of use"
   },
   "rsvp": {
     "title": "Please RSVP",
@@ -203,5 +205,9 @@
     "title": "{{names}} – invitation",
     "description": "A digital invitation with every detail and RSVP."
   },
-  "backToHome": "Back to home"
+  "backToHome": "Back to home",
+  "archived": {
+    "title": "This event has been archived",
+    "text": "Photos, guests and messages were deleted when the retention period ended."
+  }
 }

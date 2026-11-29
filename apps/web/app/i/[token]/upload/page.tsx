@@ -37,6 +37,7 @@ export default async function GuestUploadRoute({ params }: PageProps) {
           partner1: publicWedding.partner1,
           partner2: publicWedding.partner2,
           allowGeneralUpload: publicWedding.settings.allowGeneralUpload,
+          archived: publicWedding.archived,
           gallery: publicWedding.gallery,
         }}
         guest={{ name: publicGuest.name, notifyEmail: publicGuest.notifyEmail, prefillEmail: publicGuest.prefillEmail }}

@@ -31,6 +31,8 @@ export type UploadWedding = {
   partner1: string;
   partner2: string;
   allowGeneralUpload: boolean;
+  /** SYS-9: the event's data was deleted. */
+  archived?: boolean;
   gallery: { open: boolean; mode: 'now' | 'after_wedding' | 'manual'; opensAt: string | null; viaQr: boolean };
 };
 
@@ -93,6 +95,17 @@ export function UploadPage({
     window.addEventListener('beforeunload', onLeave);
     return () => window.removeEventListener('beforeunload', onLeave);
   }, [busy]);
+
+  if (wedding.archived) {
+    return (
+      <div className="guest-page">
+        <div className="stack" style={{ maxWidth: 520, margin: '0 auto', padding: '64px 20px', textAlign: 'center' }}>
+          <h1>{t('archived.title')}</h1>
+          <p className="muted">{t('archived.text')}</p>
+        </div>
+      </div>
+    );
+  }
 
   if (!token && !wedding.allowGeneralUpload) {
     return (
@@ -553,6 +566,7 @@ export function UploadPage({
               <button
                 type="button"
                 className="btn btn-primary btn-lg"
+                data-testid="send-upload"
                 onClick={() => void send()}
                 disabled={!items.length}
               >
@@ -574,7 +588,11 @@ export function UploadPage({
             >
               <Icon name="lock" style={{ color: 'var(--gold)', flexShrink: 0 }} />
               <p className="xs" style={{ color: 'var(--ink-2)', flex: 1 }}>
-                {t('upload.privacy')} {galleryStatus}
+                {t('upload.privacy')} {galleryStatus} {t('upload.acceptTermsBefore')}{' '}
+                <a href="/uslovi" target="_blank" rel="noreferrer">
+                  {t('upload.acceptTermsLink')}
+                </a>
+                .
               </p>
             </div>
           </div>

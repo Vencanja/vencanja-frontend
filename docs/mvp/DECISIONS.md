@@ -14,6 +14,191 @@ Three decisions taken at the start of M2 (recorded so they are not silently chan
 
 Evidence: 8 integration tests against the local stack — missing/invalid token `401`, seeded couple profile `200`, profile created for a brand-new auth user `201` (then deleted), deactivated profile `401 accountDisabled`, and a token issued before `tokens_valid_after` `401 sessionExpired`.
 
+## 2026-11-29 — M7: Vercel project and Preview wiring
+
+- The repository moved to the `Vencanja` GitHub organization because Vercel imports only from accounts/organizations the user belongs to (a collaborator on a personal repository cannot import it). The Vercel GitHub app is installed on the organization; project `uspomena` (root `apps/web`, Node 24.x, framework Next.js, functions in `fra1` next to the Frankfurt database).
+- Owner decision: Vercel Authentication is off for this project, so the Supabase Send Email Hook, manual cron runs and guest links reach Previews; Previews hold only staging data.
+- Secrets are Preview-only; Production has no variables until the M8 production setup. The first Git deployment after creating the project was built as `production` (with no variables and no framework preset) before the settings were corrected; it has no data and is replaced or removed once a correct deployment exists.
+
+## 2026-11-28 — M7: landing page (UC-01)
+
+- Ported the demo landing page (nav, hero, invitation art, feature cards) to `apps/web/app/page.tsx`. "Napravi nalog" → `/registracija`; "Isprobaj demo" → `NEXT_PUBLIC_DEMO_URL`; "Pogledaj kao gost" and the nav guest link → `${NEXT_PUBLIC_DEMO_URL}/i/demo-jelena`. Without a demo URL those links are hidden instead of broken.
+- Copy changes from the demo: no demo/superadmin credentials; the "Ili potpuno unikatno" (custom design) card and "order a poster" in the big-album card are removed because they are cut features.
+- The copy lives in `locales/{sr,en,ru}/landing.json`, imported only by the server page (not an i18next namespace), so it does not grow the guest first-load JS.
+- The landing DoD item stays open until the demo is deployed separately and the links are checked on Preview.
+
+## 2026-11-28 — M7: guest first-load JS
+
+- Next 16 `next build` no longer prints route sizes, so `npm run measure:first-load [baseUrl]` fetches pages from a running production server (local `next start` or a Preview) and sums the gzip size of every `<script src>`; it exits 1 when `/i/:token` exceeds 250 KB.
+- Before: 312 KB on `/i/:token`. The Supabase auth client (66 KB gzip) shipped to every guest page because `apiFetch` and the language switcher imported `lib/auth/*`. Now `apiFetch` loads the auth client lazily and only for non-public API calls, and `setLocaleCookie` lives in `lib/i18n/cookie.ts`.
+- After (local production build): `/i/:token` 244.6 KB, `/i/:token/upload` 235.4 KB, `/w/:slug/galerija` 244.7 KB, `/` 171.0 KB. Guest chunks contain no editor, admin, big-album, ZIP-download or Supabase auth code.
+- Margin is small: every language's translations ship to every page (~49 KB gzip). Loading only the request locale's namespaces is the next reduction if the budget is exceeded.
+- `test/diagnostics.test.tsx` stubbed the global `URL` with a plain object, which broke the lazy `import()`; the stub now keeps `URL` a constructor (no assertion changed).
+
+## 2026-11-28 — M7: security headers, staging setup, Vercel Cron
+
+- **Headers (SPEC §8.1):** `next.config.ts` sends HSTS, `nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera for self only) and `X-Frame-Options: DENY` on every response, API included. `proxy.ts` now runs for every page (not API, static assets or prefetches) and sets a per-request nonce CSP; the Supabase session refresh still runs only for guest and protected paths.
+- **CSP deviations from SPEC text:**
+  - `style-src` allows `'unsafe-inline'`: the product (ported from the demo) uses React `style` attributes, which nonces cannot cover. Scripts stay nonce + `'strict-dynamic'`.
+  - No Vercel analytics origins: the MVP has no analytics (v1.6, S15).
+  - `'unsafe-eval'` and `ws:` only in development (Next CSP guide); `upgrade-insecure-requests` only outside development.
+- **Tests:** `e2e/security.spec.ts` reads the headers, checks the nonce changes per request and matches the page's scripts, and loads the main pages without CSP violations; it also runs against a Preview with `E2E_BASE_URL`. Verified locally against `next dev` and a production `next start`.
+- **Staging (owner approval, free plan):** Supabase project `uspomena-staging` (eu-central-1) created through the Supabase connector; the Drizzle migration was applied with the connector and its row added to `drizzle.__drizzle_migrations` (same SHA-256 and journal timestamp), so `npm run db:migrate` with `DIRECT_URL` treats it as applied. The private `photos` bucket was created with the local limits. Secrets (DB password, service-role key, hook secret, Resend key) are entered by the owner in Vercel, never through chat.
+- **Vercel Cron:** `apps/web/vercel.json` schedules `/api/cron/daily` at `0 1 * * *` UTC; Vercel runs crons on production deployments only, so Preview runs are manual (`POST` with `CRON_SECRET`).
+- **Audit:** `npm audit --omit=dev` reports no high/critical; 3 moderate (`react-router` in the frozen demo, `i18next` `deepExtend` DoS, fixed only in a breaking major), left for M8.
+- **Local dev:** restarting `next dev` without deleting `apps/web/.next` repeatedly caused a Fast Refresh reload loop that failed E2E; delete `.next` before restarting.
+
+## 2026-11-28 — M6: legal pages (UC-87, draft)
+
+`/privatnost` and `/uslovi` are server-rendered in the cookie language (sr/en/ru) from `apps/web/src/legal/content.ts`. That file is marked "DRAFT – pending legal review" in the code, not on the page.
+
+- **Privacy content (from the SPEC template):** the controller and contact; data for organizers, guests and technical data (hashed IP keys kept at most a day, EXIF/GPS removed); purposes and legal basis; retention (3 months after the event by default, one email 30 days before, account deletion at any time); the processors Supabase, Vercel and Resend; **no analytics or tracking cookies** (lean scope; only session and language cookies); rights under ZZPL/GDPR and the Commissioner.
+- **Terms content:** the free service; organizer responsibility; photo permissions and the takedown rule; the 50 MB / 30 MB limits; retention; "as is"; changes and contact.
+- **Placeholders (owner action, Q3 launch gate):** the controller's name, address and registration number and the privacy contact email are visible `[…]` placeholders in all three languages. The legal review remains a public-launch gate (M8).
+- **Links:** a small footer in the root layout links both documents from every page (landing, guest invitation/gallery/upload, organizer app, admin). The upload page adds "Slanjem slika prihvatate uslove korišćenja". Signup already links both and stores `LEGAL_VERSIONS` (`2026-11-22-draft`). The onboarding link for Google users isn't needed while Google sign-in is hidden (lean scope).
+
+Evidence: 5 component tests (the same section count in every language; privacy names the three processors, the 3-month and 30-day rules, ZZPL/GDPR and "no analytics", and keeps the controller placeholder; rendering with the cross-link). `curl` against the dev server: `/privatnost` returns `200`, `/uslovi` with `lang=en` renders "Terms of use", and the guest invitation contains the footer link.
+
+## 2026-11-28 — M6: archived state (SYS-9)
+
+- **API:** after the purge, `PublicWedding` and `PublicGallery` carry `archived: true`, and the gallery is closed with no photos. New guests, imports, QR uploads, QR "notify me" and photo notifications answer `409 eventArchived` (new sr/en/ru message). Organizer settings stay editable, but no data comes back (SYS-9 is irreversible).
+- **Guest pages:** the QR upload page (`/w/:slug/upload`) and the QR gallery (`/w/:slug/galerija`) show "Ovaj događaj je arhiviran" and explain that the data was deleted after the retention period.
+- **Deviation — personal links:** SPEC says personal links also show "archived". But SYS-9 deletes the guest rows, and with them the personal tokens, so an old `/i/<token>` link can't be matched to its event any more. It shows the normal "invitation not found" page. Keeping a token tombstone only for this message would retain personal data longer than the retention period says, so I didn't add one. The QR links, which the organizer printed for the event, still show the archived state.
+- **Organizer:** every `/app` page shows "Podaci su obrisani <date>" (Belgrade date) above the content. The dashboard keeps only the 30-day "deletion is near" bar.
+
+Evidence: 1 integration test (after a real purge: `archived` on the wedding and the gallery, the personal link `404`, and `409 eventArchived` for QR upload, QR notify, guest create, import and notifications); 2 component tests (the archived upload page without the file input, the archived gallery). Existing fixtures gained the `archived` field the API now returns.
+
+## 2026-11-28 — M6: daily cron (SYS-9, SYS-10 lean, SYS-11, rate limits)
+
+`/api/cron/daily` accepts `GET` (Vercel Cron) and `POST` (manual runs, the documented local `curl`), with `Authorization: Bearer $CRON_SECRET`. The secret is compared in constant time, and the route answers `401` when no secret is configured. `?now=` injects the time except in production (an invalid value is `422`). `dev:bootstrap`/`dev:reset` now write a random local `CRON_SECRET` to `.env.local`. The response is a summary `{ now, warned, warningFailed, purged, staleUploads, rateLimitRows }`.
+
+Jobs, in order and each idempotent:
+1. **Warning (SYS-10, lean):** events not purged, without a warning, whose `purge_at` is within the next 30 days are claimed by setting `purge_warned_30_at` in one `UPDATE … RETURNING`.
+   - The owner gets one React Email in their profile language, with the Belgrade calendar date, the retention months and a link to Photos for "Download all".
+   - A send is logged in `email_log` with a dedupe key per event and `purge_at`. A failure clears the claim and logs `failed`, so the next run retries.
+   - Warnings run before the purge, so an event due today is not warned afterwards.
+2. **Purge (SYS-9):** for each event with `purge_at <= now`, Storage objects are deleted first; a Storage failure leaves the event for the next run. Then, in one transaction, photos, guests, QR subscribers and the event's email log rows are deleted and `purged_at` is set. The account, event and invitation stay.
+3. **Unfinished uploads (SYS-11):** `uploading` rows older than 24 h lose their object and row, which also releases their storage reservation.
+4. **Rate limits:** windows older than a day are deleted (they are at most 10 minutes long).
+
+**Observability:** `cron_runs_total{job,outcome}`, `cron_job_duration_seconds{job}` and `emails_sent_total{kind="purge_warning_30"}`. A structured `cron daily finished` log carries the counts only; a failed job logs its job name and error message.
+
+**Testing note:** a run affects every event, so the integration tests move only their own event's `purge_at` relative to an injected `now` close to the real time, never a far-future date that would purge unrelated data.
+
+Evidence: 7 integration tests against real Storage:
+- the secret is required (`GET`/`POST`, bad `now` → `422`);
+- one Serbian warning with the Photos link, then nothing on a second run;
+- a failed warning is released and logged;
+- the purge removes the objects, photos, guests and subscribers, keeps the event and is idempotent;
+- moving the date later prevents a purge (recalculation);
+- stale uploads (row and object) and old rate-limit windows are removed while a fresh upload stays;
+- the job metrics.
+
+Plus 3 template tests (sr/en/ru).
+
+## 2026-11-28 — M6: retention and storage settings (UC-88, UC-89)
+
+- **API:** `PATCH /admin/accounts/:id` accepts `retentionMonths` (integer 1–60, `422 retentionRange`) and `storageLimitMb` (integer 1–200,000, stored as MB × 1,000,000 bytes, `422 storageLimitRange`). Lowering the limit never deletes photos; the M4 reservation check only blocks new uploads.
+- **One deletion-date rule:** `retentionChanges()` is used by both this route and the organizer's date edit. It recalculates `purge_at` (00:00 Europe/Belgrade on date + months), resets `purge_warned_30_at` only when the date moves later, and changes nothing for a purged event (SYS-9 irreversibility; a retention edit on a purged event is ignored).
+- **Admin UI:** the edit dialog has both fields with their hints (shown only for accounts with an event). The table shows storage "used / limit MB" under the usage counts and a "Brisanje" column with the Belgrade deletion date or "Obrisano <date>".
+- **Organizer UI (UC-89):** Settings always show "Fotografije i gosti se automatski brišu <date>…" (or "…obrisani <date>" after a purge). From 30 days before, the dashboard shows "Podaci se brišu <date>. Preuzmite svoje slike." with a button to Photos; after a purge it shows "Podaci su obrisani <date>". Dates are Belgrade calendar dates via `businessDate`, so a server in UTC doesn't show the previous day.
+- The temporary "(M6)" placeholder note in Settings is replaced. New strings are in sr/en/ru.
+
+Evidence: 1 integration test (validation of both fields, retention 12 + 2000 MB saved, `purge_at` 2028-06-30T22:00Z, the warning reset, a purged event unchanged); 4 unit tests for `retentionChanges`; 1 component test (storage "used / limit", the Belgrade deletion date and "Obrisano", the edit fields prefilled 3/50 and the PATCH body). The existing admin fixture gained the `purgeAt`/`purgedAt` fields the API already returns.
+
+## 2026-11-28 — M6: account self-deletion (UC-84, lean scope)
+
+`DELETE /api/auth/me` with `{ confirmSlug }` reuses the superadmin delete (UC-76): Storage files, then the Supabase Auth user, then the profile, whose foreign keys cascade to the event, guests, photos, subscribers and messages. The typed address is trimmed and compared case-insensitively with the event slug; a mismatch is `422 confirmSlugMismatch` (new sr/en/ru message) and deletes nothing. The superadmin gets `403`. An account without an event (onboarding not finished) can delete without a slug. Per the lean scope, no confirmation email is sent.
+
+Settings gains a "Delete account" section. Its dialog explains what is deleted, links to Photos for downloading originals first, and enables "Trajno obriši" only once the address matches; on success the local session is closed and the user lands on `/`.
+
+**Shared fix:** `Modal` re-ran its open effect whenever `onClose` changed, so a dialog with an inline close handler and parent-held input state moved focus to the close button on every keystroke. The effect now runs once per opening and reads the latest `onClose` through a ref.
+
+Evidence: 3 integration tests against real Storage/Auth — 401, superadmin 403, a wrong address keeps everything, and a confirmed delete removes all objects, the event, guests, photos, the profile and the Auth user (old token 401, admin lookup 404, the guest link 404). 2 component tests (the button enables only on an exact match, DELETE body, sign-out; an API error keeps the session).
+
+## 2026-11-28 — v1.6 lean MVP scope (owner approval)
+
+After M5 the owner asked to make the remaining scope (M6–M8) lighter, and approved these changes in the session on 2026-11-28. They are recorded in SPEC "Lean MVP scope", which overrides conflicting text, and in DOD v1.6.
+
+| Item | Before | Lean decision (owner) |
+|---|---|---|
+| UC-86 analytics + consent bar, S15 | Vercel Web Analytics loaded only after "Accept" | **Deferred.** No analytics, no tracking cookie, no consent bar. S15 now asserts that no analytics script or request exists. |
+| UC-79 Google sign-in | real OAuth verified in M7, production redirect in M8 | **Hidden for the launch.** The code and local tests stay; there's no Google Cloud setup or verification. |
+| UC-84 account deletion | delete everything + confirmation email | **Kept without the confirmation email.** |
+| SYS-10 warnings | 30 and 7 days before purge | **One warning at 30 days.** `purge_warned_7_at` stays unused. |
+| M7 performance | scripted bundle budget + Lighthouse gate | **Bundle size read from `next build`; one manual Lighthouse run, recorded.** |
+| M8 load test | 200 concurrent sessions × 5 photos | **20 sessions × 5 photos.** |
+| M8 Preview E2E | all scenarios on Preview | **Smoke run S1, S5, S7, S11 on Preview**; the full suite stays local/CI. |
+| M8 docs | README, API.md, USE_CASES.txt | **README + RUNBOOK**; API.md/USE_CASES.txt refresh deferred. |
+
+Unchanged launch gates: legal pages (draft, sr/en/ru) with legal review before a public launch, security headers, `npm audit` without high/critical, Preview + Production on Vercel/Supabase with real Resend delivery, manual testing on real phones, backup/restore and the runbook, and the superadmin storage/retention settings (UC-88/UC-89). Nothing already built was removed. The Google code stays, behind a hidden entry, so it can be switched on later.
+
+## 2026-11-28 — M5: organizer notification UI, S11 and a signup slug race
+
+**UI (UC-16, UC-43, UC-44; UC-45 already had its "Slike" guest column and CSV fields since M3):**
+- **Dashboard card "Slike za goste":** shows whether the gallery is open and how many addresses wait (and how many came via QR), already notified, and guests without email, with a link to Settings while the gallery is closed.
+- **"Notify guests" dialog:** the three numbers, the blocked-QR note and a preview of one real email (recipient, subject, intro, button, personal link, signature) from `GET …/photo-notifications`. "Pošalji (N)" is disabled while the gallery is closed or nobody waits. After sending, the card shows "sent to N" and, when some failed, that they stay waiting.
+- **WhatsApp/Viber dialog:** lists guests without email (coming guests by default, with a name search) with `wa.me` (to the guest's number when known), `viber://forward` and copy, each with the personal gallery link. These shares are not recorded as sent, as in the prototype.
+- The `notifications` namespace (sr/en/ru + celebration) is ported from the prototype, with two new strings (`failedNote`, `sending`).
+
+**E2E S11 (sr, en, ru):**
+- A guest in each language leaves an email on the closed invitation and uploads a photo.
+- The organizer switches the gallery to "manual, open" in Settings, approves the photo and sends from the dashboard dialog (the preview shows the guest's address and subject).
+- The email arrives in Mailpit with the guest-language subject and button, and its link (`/i/<token>/galerija`) shows the photo.
+- A second attempt offers "Nema kome da se pošalje".
+
+**Bug found and fixed (M2 code):** two signups with the same names at the same moment could both pick the same free slug (`ana-i-marko-59`), and the second insert failed with a `500`. Found when the three S11 tests onboarded "Ana & Marko" in parallel. `createEvent` now retries with the next free slug when the insert hits `events_slug_unique` (up to 5 attempts). Regression test: six concurrent onboardings with identical names all answer `201` with distinct slugs. It fails on the old code and passed 3/3 runs with the fix.
+
+**Test hygiene:** `beforeEach(() => mock.mockReset())` returns the mock, which Vitest then calls as a cleanup hook with no arguments. Three component test files now use a block body.
+
+Evidence: 3 component tests for the card and dialogs (85 total); E2E S11 ×3 languages plus the full Chromium suite 24/24; integration 100/100.
+
+## 2026-11-28 — M5: "photos are ready" templates and sending
+
+**Templates:** `packages/api/src/emails/photos-ready.ts` uses React Email (`@react-email/components` 1.0.12, pinned; `react` 19.3.1 declared in the API package). It's written with `createElement` so the API package needs no JSX transform (the Node `--experimental-transform-types` tooling doesn't support JSX). The copy is ported from the prototype's `notifications` namespace: sr/en/ru, wedding plus the celebration overlay (subject "Luka: slike sa proslave su spremne", signed by the person celebrated). A guest gets their personal `/i/<token>/galerija` link; a QR subscriber gets `/w/<slug>/galerija`. An empty subscriber name gets a neutral greeting ("Dragi goste" / "Dear guest" / "Дорогие гости"), and a short footer explains why the email arrived. The language is the guest's `notify_locale` or the subscriber's `locale` (SYS-13).
+
+**Sending (`POST /weddings/:id/photo-notifications`, SPEC §6.4):**
+- `409 galleryClosed` while guests can't see the gallery.
+- Waiting recipients are claimed with one `UPDATE … WHERE sent IS NULL AND (claim IS NULL OR claim older than 10 min) RETURNING` per table, under a fresh claim token. Two concurrent calls therefore never pick the same recipient.
+- QR subscribers are included only while `galleryViaQr` is on.
+- One `sendBatch` per call; Resend splits it into requests of ≤100.
+- Successes set `notify_sent_at`/`sent_at` (only where the row still holds this run's token) and write `email_log` with a stable dedupe key: per guest *and address*, so a new address (SYS-4) is a new email. Each email carries the same key as its idempotency key, and the batch key is derived from the sorted dedupe keys.
+- Failures write a `failed` log row without a dedupe key, release their claim and stay "Čeka".
+- Response: `{ sent, failed, sentAt, guestIds, subscriberIds }`, with successes only in the id lists.
+- **Crash recovery is at-least-once:** a crash between provider acceptance and the database update leaves a claim that expires after 10 minutes, and a later call sends again; Resend's idempotency key only narrows that window.
+- **Metrics:** `emails_sent_total{kind,outcome}`, without recipient labels.
+
+**Addition:** `GET /weddings/:id/photo-notifications` returns the dialog numbers (to send, guests vs QR, blocked QR addresses, already sent, guests without email, gallery open) and a preview of one email. The UI shows the same rules the send applies, instead of recomputing them from the guest list as the prototype did.
+
+Evidence: 7 template unit tests (3 languages × wedding/celebration, link in HTML and text, neutral greeting, HTML escaping); 8 integration tests against the real database with the test double:
+- closed `409`;
+- sr/en/ru subjects, personal and QR links, unique idempotency keys, `email_log` rows, no second send, and SYS-4 re-sending after a new address;
+- QR subscribers held back when `galleryViaQr` is off;
+- a failed recipient kept waiting and retried alone;
+- two concurrent calls with disjoint recipients;
+- a live claim skipped while an expired one is re-claimed;
+- `401`/`404`, and metrics without addresses.
+
+## 2026-11-28 — M5: `EmailSender` with Resend, batches and a test double
+
+`EmailSender` now has `send` and `sendBatch` for both drivers: SMTP to Mailpit locally (`EMAIL_DRIVER=smtp`, the default) and Resend for Preview/Production (`EMAIL_DRIVER=resend`). Tests replace it at this boundary with `recordingEmailSender`.
+
+Decisions:
+
+- **No Resend SDK.** The REST API is called with `fetch`: `POST /emails`, and `POST /emails/batch` with at most 100 emails per request and `x-batch-validation: permissive`, so one invalid address doesn't fail the batch. `Idempotency-Key` is sent per message, or per batch chunk as `<batchKey>:<chunk>`. The API key goes only in the Authorization header and is never logged; requests time out after 15 s. `resend.com` itself was unreachable from the development sandbox, so the contract was taken from the official `resend` package 6.41.0 source and types (endpoints, headers, permissive `{ data, errors: [{ index, message }] }`, error names). Real delivery is verified on Preview in M7.
+- **Failure model:** a per-email error (permissive batch) is final for that recipient. A provider-level 429, 5xx, timeout or `concurrent_idempotent_requests` marks the whole chunk *retryable*. An invalid key or validation error is not retryable. The notification endpoint (next M5 slice) will record successes only and leave failures waiting.
+- **Preview allowlist:** with `EMAIL_ALLOWLIST` set, other recipients are never sent to and are reported as failed with the recipient domain only (no full address in logs). It stays empty in Production, so mail is never silently discarded.
+
+Evidence: 6 unit tests against a local stub of the Resend API — exact single-send request, 150 emails split 100 + 50 in permissive mode with chunk idempotency keys and per-email error mapping, 429 retryable vs 401 not, allowlist filtering without a Resend call, an unreachable provider marked retryable — plus the recording double; 1 integration test delivering a two-recipient SMTP batch to the real local Mailpit; `.env.example` and `ENVIRONMENT.md` updated (`RESEND_API_URL` for tests only, `EMAIL_ALLOWLIST` semantics).
+
+## 2026-11-28 — Organizer event and photo settings (UC-54 – UC-56)
+
+`/app/podesavanja` now has the event/photo section from the prototype below the account section: event address (slug, with the resulting QR upload link) and city, auto-approve new photos (UC-55), QR uploads on/off (UC-56), when the guest gallery opens (now / the day after the event / manually, with the manual open switch) and whether the QR link shows the gallery, plus a live "currently open/closed" line from the shared `isGalleryOpen`. It saves with the existing `PATCH /weddings/:id` (M3 validation, e.g. a taken slug, is shown inline). Only organizers (`couple`) see it; the demo-only data reset (UC-57) stays in the demo. The dashboard date is now formatted ("12. jun 2027.") and the dashboard translator uses the event type.
+
+This resolves the gap recorded under "M4: E2E S7–S10": **S8 now turns on auto-approve and turns QR upload off through the settings screen** instead of `PATCH /api/weddings/:id`; the API helper was removed from the E2E helpers.
+
+Evidence: 4 component tests (82 total) — loading, QR link preview, the after-wedding hint without a doubled dot, toggles/mode/manual switch/QR gallery and the exact `PATCH` body, "Odmah" opens immediately, an API validation error is shown and the form kept, failed load; S1 asserts the formatted dashboard date; S8 passes through the UI; full Chromium E2E 21/21, build and build:demo pass.
+
 ## 2026-11-24 — Fixes from the M0–M4 product walkthrough
 
 A full browser walkthrough of the product (fresh signup → onboarding → guests → invitation → RSVP → upload → moderation → album → galleries → ZIP → settings → admin) found four M3-era UI bugs that the existing tests did not catch. All are fixed with tests that fail on the old code:
@@ -23,7 +208,7 @@ A full browser walkthrough of the product (fresh signup → onboarding → guest
 3. **Language switch needed a reload on client pages:** `LocaleProvider` kept the i18next instance from its first render, so after "English" the server parts (title, `<html lang>`) changed but client text stayed Serbian. The instance is now memoized per locale/event type. Covered by a component test (sr → en → ru rerender) and a landing E2E that switches the guest invitation to English and back without a reload.
 4. **Double full stop** in "Galerija se otvara gostima 13. jun 2027..": Serbian dates end with a dot and the sentence adds one. A shared `galleryStatusText` (invitation, gallery, upload pages) collapses a final `..` (Russian "2027 г." keeps its abbreviation dot); unit-tested for sr/en/ru. The frozen demo has the same double dot and is not changed.
 
-Still open (not a bug fix): the organizer settings screen for photo options (UC-54 – UC-56).
+Still open (not a bug fix): the organizer settings screen for photo options (UC-54 – UC-56) — done on 2026-11-28, see above.
 
 ## 2026-11-24 — M4: E2E S7–S10, measurement, upload metrics and demo check
 
@@ -407,6 +592,25 @@ The frozen demo pins React 18 while the product uses React 19, and npm hoists ex
 ## 2026-11-22 — M0: lint/format scope for the frozen demo and the specs
 
 ESLint (flat config, `eslint-config-next` core-web-vitals + TypeScript, Prettier last) runs over the whole repository with `--max-warnings=0`. The frozen `apps/demo` is linted only for plain JavaScript/React mistakes: Next.js-only advice and rules that would force a refactor of frozen code (`@next/next/no-img-element`, `react-hooks/exhaustive-deps`, `jsx-a11y/role-supports-aria-props`, `import/no-anonymous-default-export` and the React Compiler hook rules) are disabled for that path. Prettier runs on code (`apps/web`, `packages/*`, root configs) but ignores `apps/demo` and the specification/reference documents (`docs/`, `AGENTS.md`, `API.md`, `USE_CASES.txt`), which are authored separately and would otherwise produce a large unrelated diff. ESLint is pinned to 9.39.5 because some plugins used by `eslint-config-next` do not declare ESLint 10 peer support yet. No product behavior changes.
+
+## 2026-11-29 — Owner decision: early merge of `specs/mvp` into `main`
+
+The workflow kept all milestones on `specs/mvp` with one consolidated PR to `main` only after M8. The owner explicitly instructed merging the branch into `main` and redeploying it on 2026-11-29, before M8 is complete. Consequences recorded:
+
+- `main` receives M5–M7 and the Preview-era fixes; the M8 items (load test, `RUNBOOK.md`, real-phone QA, production Supabase/Resend/Vercel environment, legal review) remain open on the branch and in the DoD.
+- Production deploys from `main` are expected to report `db:error` until the owner sets production environment variables (the Preview/staging variables are deliberately not shared with Production, ENVIRONMENT.md §4).
+- The auto-generated root `vercel.json` that was committed directly on `main` via the Vercel dashboard (a `services` config with a separate Hono service and catch-all rewrites that does not match the mounted-API architecture) is removed; the authoritative config is `apps/web/vercel.json` with the `0 1 * * *` cron.
+
+No scope change; all UC/SYS/API requirements and tests are unchanged.
+
+## 2026-11-29 — M7: running E2E against a Vercel Preview
+
+`e2e/security.spec.ts` is designed to also run against a deployed Preview by setting `E2E_BASE_URL` (its header assertions use the deployment, and its seeded `/i/seedguest001` paths render the localized not-found page, which still carries the nonce and hydrates). Two `playwright.config.ts` changes make that usable without loosening any security or test guarantee:
+
+- `webServer` is defined only when the base URL is `http://localhost`; with `E2E_BASE_URL` pointed at a Preview, Playwright no longer boots an unused local Next.js/Supabase stack. Local and CI runs are unchanged (verified by running the spec locally, 4/4).
+- All E2E requests send Vercel's documented `x-vercel-skip-toolbar: 1` automation header. Without it, Vercel injects the Preview Toolbar (`vercel.live`) into HTML responses and the strict CSP correctly blocks its iframe, which turned the hydration test into CSP-violation noise. The CSP itself is untouched and the same spec asserts there are no other CSP violations on the Preview. Source: https://vercel.com/docs/vercel-toolbar/managing-toolbar
+
+No product behavior, UC or API requirement changes; the spec passed 4/4 (Chromium + iPhone WebKit) against the Preview.
 
 ## 2026-11-22 — M0: `packages/shared` scope and gallery time zone
 

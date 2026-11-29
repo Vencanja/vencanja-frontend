@@ -30,6 +30,7 @@ test('S1 signup, email confirmation, wedding onboarding and dashboard countdown'
   // Translated stats, never raw keys such as "dashboard.stats.invited".
   await expect(page.getByText('Pozvano osoba')).toBeVisible();
   await expect(page.getByText(/dashboard\.[a-z]/)).toHaveCount(0);
+  await expect(page.getByTestId('event-date')).toHaveText('12. jun 2027.');
 });
 
 test('S2 celebration onboarding uses the celebration wording and "18. rođendan"', async ({ page }, testInfo) => {

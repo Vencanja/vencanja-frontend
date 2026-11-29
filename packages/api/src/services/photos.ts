@@ -75,6 +75,7 @@ export const requestUploads = async (
   guest: GuestRow | null,
   input: UploadRequestInput,
 ): Promise<UploadTicket[]> => {
+  if (event.purgedAt) throw new ApiProblem(409, 'eventArchived');
   const files = validateFiles(input.files, env.maxUploadMb() * 1024 * 1024);
   const category: PhotoCategory =
     input.category === undefined

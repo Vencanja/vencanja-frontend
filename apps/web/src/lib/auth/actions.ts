@@ -194,11 +194,7 @@ export const changePassword = async (
 export const sendSetPasswordEmail = requestPasswordReset;
 
 /** UC-10: the `lang` cookie is what the server renders with; the profile keeps it too. */
-export const setLocaleCookie = (locale: Language): void => {
-  if (typeof document === 'undefined') return;
-  document.cookie = `lang=${locale}; path=/; max-age=31536000; samesite=lax`;
-  document.documentElement.lang = locale;
-};
+export { setLocaleCookie } from '@/lib/i18n/cookie';
 
 export const signOut = async (): Promise<void> => {
   const auth = getBrowserAuth();

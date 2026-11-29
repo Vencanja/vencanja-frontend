@@ -159,6 +159,20 @@ describe('POST /api/onboarding', () => {
     expect(body.wedding.slug).toMatch(/^luka-18-rodjendan(-\d+)?$/);
     expect(body.wedding.occasion).toBe('18. rođendan');
   });
+
+  it('gives concurrent signups with the same names distinct slugs instead of failing', async () => {
+    const names = { partner1: `Ista${Date.now() % 100000}`, partner2: 'Imena' };
+    const organizers = await Promise.all(
+      Array.from({ length: 6 }, (_, index) => onboard(unique(`same-names-${index}`))),
+    );
+    const responses = await Promise.all(
+      organizers.map(({ token }) => call('/api/onboarding', 'POST', token, wedding(names))),
+    );
+    expect(responses.map((response) => response.status)).toEqual(Array(6).fill(201));
+    const slugs = await Promise.all(responses.map(async (response) => (await response.json()).wedding.slug as string));
+    expect(new Set(slugs).size).toBe(6);
+    for (const slug of slugs) expect(slug).toMatch(new RegExp(`^${names.partner1.toLowerCase()}-i-imena(-\\d+)?$`));
+  });
 });
 
 describe('onboarding guard', () => {

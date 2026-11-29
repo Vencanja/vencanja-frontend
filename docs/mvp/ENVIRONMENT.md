@@ -26,13 +26,14 @@ The existing root Vite `.env*` files describe the prototype/demo. They are not t
 | `DIRECT_URL` | **Server only** | M1 | Direct/session Postgres connection used by migrations, not runtime transaction pooling |
 | `APP_URL` | Server | M1/M2 | Canonical origin with no trailing slash; email links, callbacks and metadata |
 | `NEXT_PUBLIC_DEMO_URL` | Browser | M7 | Separate demo origin used by landing-page links |
-| `RESEND_API_KEY` | **Server only** | M7 Preview/M8 Production | Resend sending; not used locally |
+| `RESEND_API_KEY` | **Server only** | M5 code, M7 Preview/M8 Production | Resend REST key used when `EMAIL_DRIVER=resend`; sent only in the Authorization header, never logged; not used locally |
+| `RESEND_API_URL` | Server | M5 tests | Optional Resend base URL (default `https://api.resend.com`); tests point it at a local stub, never set it in Preview/Production |
 | `EMAIL_FROM` | Server | M2 | Verified sender, default `Uspomena <noreply@uspomena.rs>` until Q1 changes; local sender can use a `.test` equivalent |
 | `EMAIL_DRIVER` | Server | M1/M2 | `smtp` locally/test, `resend` in Preview/Production; unknown values fail closed |
 | `SMTP_URL` | **Server only** | Local/M2 | Local Mailpit SMTP, default `smtp://127.0.0.1:54325`; no real local email delivery |
-| `EMAIL_ALLOWLIST` | **Server only** | M7 Preview | Comma-separated permitted Preview recipients; production behavior must not silently discard mail |
+| `EMAIL_ALLOWLIST` | **Server only** | M7 Preview | Comma-separated permitted Preview recipients (case-insensitive); others are reported as failed (`sent` stays empty, `email_log` records the reason), never silently dropped; leave empty in Production |
 | `SUPABASE_AUTH_HOOK_SECRET` | **Server only** | M1 local spike/M2 full flows | Standard Webhooks verification for the raw Send Email Hook body; generated into the git-ignored `supabase/.auth-hook-secret` by `dev:bootstrap` |
-| `CRON_SECRET` | **Server only** | M6 | Bearer secret for Vercel Cron and manual authorized runs |
+| `CRON_SECRET` | **Server only** | M6 | Bearer secret for `/api/cron/daily` (Vercel Cron sends `GET`, manual runs may `POST`). Empty = the route answers `401`. `dev:bootstrap`/`dev:reset` generate a local random value in `apps/web/.env.local`; `?now=` time injection is ignored in production |
 | `RETENTION_MONTHS_DEFAULT` | Server | M1/M2 | New-event retention default `3`; stored per event thereafter |
 | `EVENT_STORAGE_LIMIT_MB_DEFAULT` | Server | M1/M4 | New-event limit `50`; stored per event and superadmin-adjustable thereafter |
 | `MAX_UPLOAD_MB` | Server | M4 | Per-file maximum `30`; bucket restriction must match |
@@ -67,6 +68,14 @@ Exact generated local values come from the Supabase CLI, not from committed exam
 - **Supabase Storage:** private `photos` bucket, 30 MB file limit and JPEG/PNG/WebP allow-list.
 - **Resend:** test/allow-listed Preview behavior; verified production domain, SPF and DKIM.
 - **Vercel:** correct root/app directory, locked Node major, environment separation, controlled migration job and UTC cron `0 1 * * *`.
+
+### 4.1 Staging / Preview (set up 2026-11-29)
+
+- **GitHub:** `Vencanja/vencanja-frontend` (organization). The Vercel GitHub app is installed on the organization.
+- **Supabase:** project `uspomena-staging` (eu-central-1, free plan). Schema from `packages/api/db/migrations` (recorded in `drizzle.__drizzle_migrations`), private `photos` bucket, Auth Site URL / redirect `https://uspomena-git-specs-mvp-fbrg141s-projects.vercel.app/**`, HTTPS Send Email Hook to `/api/hooks/auth-email`.
+- **Vercel:** project `uspomena`, root `apps/web`, Node 24.x, production branch `main` (production deploys only after the consolidated PR merges). Every push to `specs/mvp` builds a Preview; the branch URL is the Preview `APP_URL`. Vercel Authentication is off for this project so the auth hook, cron and guest links reach Previews.
+- **Preview variables:** public Supabase URL/key, `APP_URL` (branch-scoped), `EMAIL_DRIVER=resend`, `EMAIL_FROM=Uspomena <onboarding@resend.dev>` (Resend test sender until a domain is verified), `EMAIL_ALLOWLIST`, `METRICS_ENABLED=false`, `NEXT_PUBLIC_DIAGNOSTICS_ENABLED=true`; sensitive: `DATABASE_URL` (transaction pooler, port 6543), `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_AUTH_HOOK_SECRET` (`whsec_…`, without `v1,`), `RESEND_API_KEY`, `CRON_SECRET`. None of these are set for Production yet.
+- **Cron on Preview:** Vercel runs crons on production only; trigger Preview runs with `POST /api/cron/daily` and `Authorization: Bearer $CRON_SECRET`.
 
 ## 5. Canonical root scripts
 

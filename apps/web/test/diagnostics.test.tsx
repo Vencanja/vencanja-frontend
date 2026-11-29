@@ -15,7 +15,14 @@ const details = {
 
 beforeEach(() => {
   resetDiagnostics();
-  vi.stubGlobal('URL', { ...URL, createObjectURL: vi.fn(() => 'blob:diagnostics'), revokeObjectURL: vi.fn() });
+  // Keep `URL` a constructor (module loading and the code under test use it).
+  vi.stubGlobal(
+    'URL',
+    Object.assign(class extends URL {}, {
+      createObjectURL: vi.fn(() => 'blob:diagnostics'),
+      revokeObjectURL: vi.fn(),
+    }),
+  );
 });
 
 afterEach(() => {

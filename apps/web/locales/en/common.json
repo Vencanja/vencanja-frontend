@@ -120,5 +120,10 @@
   },
   "meta": {
     "title": "Uspomena · wedding invitations and album"
+  },
+  "legal": {
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "footerAria": "Legal information"
   }
 }

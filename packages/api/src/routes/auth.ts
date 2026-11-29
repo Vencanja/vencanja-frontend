@@ -6,7 +6,8 @@ import { env } from '../env.ts';
 import { profiles } from '../db/schema.ts';
 import { errorBody, type AppEnv } from '../http.ts';
 import { enforceUserRateLimit } from '../middleware/rate-limit.ts';
-import { parseMePatch } from '../services/admin.ts';
+import { deleteAccount, parseMePatch } from '../services/admin.ts';
+import { findEventForOwner } from '../services/events.ts';
 import { readBearerToken } from '../services/auth.ts';
 import { loadSession } from '../services/profiles.ts';
 
@@ -88,6 +89,26 @@ export const authRoutes = new Hono<AppEnv>()
     const [profile] = await getDb().update(profiles).set(patch).where(eq(profiles.id, session.profile.id)).returning();
     if (!profile) return c.json(errorBody(c, 'internalError'), 500);
     return c.json({ profile: { ...toProfilePayload(profile), providers: session.user.providers } });
+  })
+  /**
+   * `DELETE /auth/me` (UC-84, lean scope): the organizer deletes the account by
+   * typing the event address. Files, event, guests, photos, emails, the profile and
+   * the Supabase Auth user are removed at once (as UC-76); no confirmation email.
+   */
+  .delete('/auth/me', async (c) => {
+    const token = readBearerToken(c.req.header('authorization'));
+    if (!token) return c.json(errorBody(c, 'unauthorized'), 401);
+    const session = await loadSession(token);
+    if (!session.ok) return c.json(errorBody(c, session.code), 401);
+    if (session.profile.role === 'superadmin') return c.json(errorBody(c, 'forbidden'), 403);
+
+    const input = (await c.req.json().catch(() => ({}))) as { confirmSlug?: unknown };
+    const event = await findEventForOwner(session.profile.id);
+    const typed = typeof input.confirmSlug === 'string' ? input.confirmSlug.trim().toLowerCase() : '';
+    if (event && typed !== event.slug) return c.json(errorBody(c, 'confirmSlugMismatch'), 422);
+
+    await deleteAccount(session.profile.id);
+    return c.json({ deleted: true });
   })
   .post('/auth/password/complete', async (c) => {
     const token = readBearerToken(c.req.header('authorization'));

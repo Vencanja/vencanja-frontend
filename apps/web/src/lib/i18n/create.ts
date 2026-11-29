@@ -49,9 +49,24 @@ import ruSettings from '../../../locales/ru/settings.json';
 import ruCelebrationSettings from '../../../locales/ru/celebration/settings.json';
 import srSettings from '../../../locales/sr/settings.json';
 import srCelebrationSettings from '../../../locales/sr/celebration/settings.json';
+import enNotifications from '../../../locales/en/notifications.json';
+import enCelebrationNotifications from '../../../locales/en/celebration/notifications.json';
+import ruNotifications from '../../../locales/ru/notifications.json';
+import ruCelebrationNotifications from '../../../locales/ru/celebration/notifications.json';
+import srNotifications from '../../../locales/sr/notifications.json';
+import srCelebrationNotifications from '../../../locales/sr/celebration/notifications.json';
 
 export type Namespace =
-  'auth' | 'common' | 'dashboard' | 'guests' | 'invite' | 'templates' | 'photos' | 'bigAlbum' | 'settings';
+  | 'auth'
+  | 'common'
+  | 'dashboard'
+  | 'guests'
+  | 'invite'
+  | 'templates'
+  | 'photos'
+  | 'bigAlbum'
+  | 'settings'
+  | 'notifications';
 
 type Resources = Record<string, Record<string, unknown>>;
 
@@ -66,6 +81,7 @@ const BASE: Record<Language, Resources> = {
     photos: srPhotos,
     bigAlbum: srBigAlbum,
     settings: srSettings,
+    notifications: srNotifications,
   },
   en: {
     auth: enAuth,
@@ -77,6 +93,7 @@ const BASE: Record<Language, Resources> = {
     photos: enPhotos,
     bigAlbum: enBigAlbum,
     settings: enSettings,
+    notifications: enNotifications,
   },
   ru: {
     auth: ruAuth,
@@ -88,6 +105,7 @@ const BASE: Record<Language, Resources> = {
     photos: ruPhotos,
     bigAlbum: ruBigAlbum,
     settings: ruSettings,
+    notifications: ruNotifications,
   },
 };
 
@@ -100,6 +118,7 @@ const CELEBRATION: Record<Language, Resources> = {
     templates: srCelebrationTemplates,
     bigAlbum: srCelebrationBigAlbum,
     settings: srCelebrationSettings,
+    notifications: srCelebrationNotifications,
   },
   en: {
     common: enCelebrationCommon,
@@ -109,6 +128,7 @@ const CELEBRATION: Record<Language, Resources> = {
     templates: enCelebrationTemplates,
     bigAlbum: enCelebrationBigAlbum,
     settings: enCelebrationSettings,
+    notifications: enCelebrationNotifications,
   },
   ru: {
     common: ruCelebrationCommon,
@@ -118,6 +138,7 @@ const CELEBRATION: Record<Language, Resources> = {
     templates: ruCelebrationTemplates,
     bigAlbum: ruCelebrationBigAlbum,
     settings: ruCelebrationSettings,
+    notifications: ruCelebrationNotifications,
   },
 };
 
@@ -159,7 +180,18 @@ export const createI18nInstance = (locale: Language, eventType: 'wedding' | 'cel
     lng: locale,
     fallbackLng: 'sr',
     supportedLngs: ['sr', 'en', 'ru'],
-    ns: ['auth', 'common', 'dashboard', 'guests', 'invite', 'templates', 'photos', 'bigAlbum', 'settings'],
+    ns: [
+      'auth',
+      'common',
+      'dashboard',
+      'guests',
+      'invite',
+      'templates',
+      'photos',
+      'bigAlbum',
+      'settings',
+      'notifications',
+    ],
     defaultNS: 'auth',
     initAsync: false,
     interpolation: { escapeValue: false },

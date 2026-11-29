@@ -20,7 +20,7 @@ import {
   revokeAuthSessions,
   updateAuthUser,
 } from './auth-admin.ts';
-import { createEvent, findEventForOwner, purgeAtFor, type EventRow } from './events.ts';
+import { createEvent, findEventForOwner, retentionChanges, type EventRow } from './events.ts';
 import { deleteObjects } from './storage.ts';
 
 /** A business error the admin routes translate into the shared error envelope. */
@@ -77,6 +77,18 @@ export type AdminAccountInput = {
   city?: string;
   active?: boolean;
   password?: string;
+  /** UC-88: 1–60 months after the event. */
+  retentionMonths?: unknown;
+  /** UC-88: 1–200,000 MB; lowering it never deletes photos. */
+  storageLimitMb?: unknown;
+};
+
+const integerIn = (value: unknown, min: number, max: number, code: 'retentionRange' | 'storageLimitRange'): number => {
+  const number = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+  if (typeof number !== 'number' || !Number.isInteger(number) || number < min || number > max) {
+    throw new RuleViolation(code);
+  }
+  return number;
 };
 
 const MIN_PASSWORD = 6;
@@ -332,18 +344,28 @@ export const updateAccount = async (id: string, input: AdminAccountInput): Promi
       locale: profile.locale,
     });
     await db.update(profiles).set({ onboardedAt: new Date() }).where(eq(profiles.id, id));
-  } else if (draft && event) {
-    const purgeAt = draft.date !== event.date ? purgeAtFor(draft.date, event.retentionMonths) : event.purgeAt;
+  }
+
+  const retentionMonths =
+    input.retentionMonths === undefined ? undefined : integerIn(input.retentionMonths, 1, 60, 'retentionRange');
+  const storageLimitMb =
+    input.storageLimitMb === undefined ? undefined : integerIn(input.storageLimitMb, 1, 200_000, 'storageLimitRange');
+  if (event && (draft || retentionMonths !== undefined || storageLimitMb !== undefined)) {
     await db
       .update(events)
       .set({
-        type: draft.type,
-        partner1: draft.partner1,
-        partner2: draft.partner2,
-        occasion: draft.occasion,
-        city: draft.city,
-        date: draft.date,
-        purgeAt,
+        ...(draft
+          ? {
+              type: draft.type,
+              partner1: draft.partner1,
+              partner2: draft.partner2,
+              occasion: draft.occasion,
+              city: draft.city,
+              date: draft.date,
+            }
+          : {}),
+        ...retentionChanges(event, { date: draft?.date, retentionMonths }),
+        ...(storageLimitMb !== undefined ? { storageLimitBytes: storageLimitMb * 1_000_000 } : {}),
         updatedAt: new Date(),
       })
       .where(eq(events.id, event.id));

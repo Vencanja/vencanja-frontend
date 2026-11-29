@@ -269,3 +269,11 @@ describe('UploadPage (UC-65, UC-66)', () => {
     expect(screen.getByRole('heading', { name: 'Slanje je isključeno' })).toBeInTheDocument();
   });
 });
+
+describe('archived event (SYS-9)', () => {
+  it('shows the archived message instead of the upload form', () => {
+    renderPage({ token: undefined, slug: 'ana-i-marko', guest: null, wedding: { ...wedding, archived: true } });
+    expect(screen.getByRole('heading', { name: 'Ovaj događaj je arhiviran' })).toBeInTheDocument();
+    expect(screen.queryByTestId('file-input')).not.toBeInTheDocument();
+  });
+});

@@ -2,13 +2,18 @@ import { businessDate } from '@uspomena/shared';
 import { findEventForOwner, listGuests, toWeddingPayload } from '@uspomena/api/server-only';
 import { redirect } from 'next/navigation';
 
+import { PhotoNotificationsCard } from '@/features/notifications/PhotoNotificationsCard';
 import { DashboardPhotos } from '@/features/photos/DashboardPhotos';
 import { getServerAuth } from '@/lib/auth/server';
+import { formatDate } from '@/lib/format';
 import { getTranslator } from '@/lib/i18n/server';
 
 export const metadata = { title: 'Pregled · Uspomena' };
 
 const DAY_MS = 86_400_000;
+
+/** UC-89: the warning bar starts 30 days before the automatic deletion. */
+const deletionIsNear = (purgeAt: Date): boolean => purgeAt.getTime() - Date.now() <= 30 * DAY_MS;
 
 /** Calendar days from today (Europe/Belgrade) to the event date. */
 const daysUntil = (date: string): number =>
@@ -29,7 +34,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   const wedding = toWeddingPayload(event);
   const days = daysUntil(wedding.date);
-  const { t } = await getTranslator();
+  const { t, locale } = await getTranslator(wedding.type);
   const { welcome } = await searchParams;
   const guests = await listGuests(event.id);
   const stats = {
@@ -55,8 +60,29 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         ? t('dashboard.weddingPassed')
         : t('dashboard.celebrationPassed');
 
+  // UC-89: from 30 days before the automatic deletion a warning bar links to the download.
+  const purgeSoon = !event.purgedAt && deletionIsNear(event.purgeAt);
+  const retentionBar = purgeSoon
+    ? { text: t('dashboard:retention.soon', { date: formatDate(businessDate(event.purgeAt), locale) }), link: true }
+    : null;
+
   return (
     <div className="stack" style={{ '--gap': '24px', maxWidth: 720 } as React.CSSProperties}>
+      {retentionBar ? (
+        <div
+          className="row between"
+          role="status"
+          data-testid="retention-bar"
+          style={{ padding: '12px 16px', borderRadius: 12, background: '#FFF7E6', border: '1px solid #F0DDB0' }}
+        >
+          <span className="small">{retentionBar.text}</span>
+          {retentionBar.link ? (
+            <a className="btn btn-sm btn-primary" href="/app/fotografije">
+              {t('dashboard:retention.download')}
+            </a>
+          ) : null}
+        </div>
+      ) : null}
       <section className="card stack" style={{ '--gap': '10px' } as React.CSSProperties}>
         {welcome ? <p className="muted small">{t('dashboard.welcome')}</p> : null}
         <p className="eyebrow">{wedding.type === 'wedding' ? t('onboarding.wedding') : t('onboarding.celebration')}</p>
@@ -64,7 +90,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <p data-testid="countdown" style={{ fontFamily: 'var(--serif)', fontSize: 26 }}>
           {countdown}
         </p>
-        <p className="small muted">{wedding.date}</p>
+        <p className="small muted" data-testid="event-date">
+          {formatDate(wedding.date, locale)}
+        </p>
 
         <div className="grid-cards" role="group" aria-label={t('dashboard:stats.label')} style={{ marginTop: 8 }}>
           <div className="stat">
@@ -94,6 +122,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </div>
       </section>
       <DashboardPhotos eventId={event.id} />
+      <PhotoNotificationsCard eventId={event.id} partner1={wedding.partner1} partner2={wedding.partner2} />
     </div>
   );
 }

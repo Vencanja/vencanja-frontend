@@ -2,6 +2,52 @@
 
 One entry per completed milestone: what was done, what wasn't, known issues. Tasks and their evidence live in [`DOD.md`](DOD.md); deviations and tooling decisions live in [`DECISIONS.md`](DECISIONS.md).
 
+## M6 – Privacy and data retention (complete)
+
+**Done**
+
+- UC-87 draft privacy and terms pages (`/privatnost`, `/uslovi`, sr/en/ru) linked from every page and from the upload page; the privacy page states there is no analytics (UC-86 deferred, S15).
+- UC-84 `DELETE /auth/me` with slug confirmation: Storage objects, DB rows and the Supabase Auth user are removed and the organizer is signed out (no confirmation email, lean scope).
+- UC-88/89: superadmin sets retention (1–60 months) and the storage limit (default 50 MB) and sees usage and the deletion date; organizers see the deletion date in Settings and a 30-day bar on the dashboard.
+- `GET|POST /api/cron/daily` behind `CRON_SECRET` (constant-time check; `?now=` only outside production): SYS-10 one 30-day warning email (claimed, deduplicated in `email_log`, released on failure), SYS-9 purge (Storage first, then DB, `purged_at`), SYS-11 stale uploads (>24 h) and `rate_limits` cleanup.
+- Archived state: guest invitation/upload/gallery pages show "archived", write endpoints return `409 eventArchived`, the organizer app shows "Podaci su obrisani".
+- Observability: `cron_runs_total{job,outcome}`, `cron_job_duration_seconds`; cron log records carry the request's `requestId`/`traceId`.
+- Tests: 113 integration, 95 component, 79 shared + 71 API unit; Playwright S13 (account deletion), S14 (cron warning email in Mailpit, then purge and archived pages) and S15 (no analytics) — 27 Chromium tests locally; CI also runs WebKit.
+
+**Not done / deferred**
+
+- Vercel Cron (`0 1 * * *` UTC) and the production `CRON_SECRET` are configured in M7. Legal texts are drafts with placeholders until legal review.
+
+**Known issues**
+
+- A cron run at the real time purges every due event in the database it points at; E2E S14 therefore moves only its own event's date. Never point a local cron run at shared data.
+- After restarting `next dev` with a stale `apps/web/.next`, pages entered a Fast Refresh reload loop that failed E2E; deleting `apps/web/.next` fixed it.
+
+## M5 – "Photos are ready" email (complete)
+
+**Done**
+
+- `EmailSender` with batches for SMTP (Mailpit locally) and Resend (REST over `fetch`: ≤100 per batch, permissive validation, idempotency keys, retryable vs final failures, Preview `EMAIL_ALLOWLIST`), plus a recording test double.
+- React Email "photos are ready" template in sr/en/ru for weddings and celebrations, with the guest's personal gallery link or the QR gallery link, in the language the guest used (SYS-13).
+- `POST /weddings/:id/photo-notifications`:
+  - recipients are claimed atomically (10-minute lease), so two concurrent calls never pick the same person;
+  - one batch per call; `sentAt` and `email_log` (with a dedupe key) only for successes;
+  - failures stay waiting and are retried alone;
+  - `409` while the gallery is closed; QR subscribers only when `galleryViaQr` is on;
+  - crash recovery is documented as at-least-once.
+- `GET …/photo-notifications` gives the dialog numbers and an email preview. `emails_sent_total{kind,outcome}` has no recipient labels.
+- Organizer UI: the dashboard "Slike za goste" card, the "Notify guests" dialog with preview, and WhatsApp/Viber sharing for guests without email. Organizer settings for photo options (UC-54 – UC-56) were added just before M5.
+- Tests: 100 integration, 85 component, 79 shared + 64 API unit; Playwright S1–S11, S12, S17 and the language switch (24 Chromium tests locally; CI also runs WebKit).
+
+**Not done / deferred**
+
+- Real Resend delivery (domain, SPF/DKIM, allow-listed Preview recipients) is verified in M7; locally every email goes to Mailpit.
+
+**Known issues**
+
+- A crash between the provider accepting an email and the database recording it can resend that email after the 10-minute lease (at-least-once). Resend's idempotency key only narrows that window.
+- `resend.com` documentation could not be fetched from the development sandbox; the API contract was taken from the official `resend` npm package (6.41.0).
+
 ## M4 – Photos (complete)
 
 **Done**

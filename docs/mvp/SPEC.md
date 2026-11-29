@@ -1,6 +1,6 @@
 # Uspomena – MVP specification
 
-> Version 1.5 · 22 November 2026 · branch `specs/mvp`
+> Version 1.6 · 28 November 2026 · branch `specs/mvp` (lean MVP scope)
 >
 > Architecture and feasibility review incorporated; see [`DECISIONS.md`](DECISIONS.md).
 
@@ -24,6 +24,23 @@ UI terms below are given in Serbian in quotes where they are literal UI copy (th
 
 ---
 
+## Lean MVP scope (v1.6, owner decision 2026-11-28)
+
+After M0–M5 the owner trimmed the remaining scope to what a safe, legal launch needs. Where this section conflicts with the rest of the document, **this section wins**.
+
+| Area | Lean decision |
+|---|---|
+| Analytics (UC-86) | **Deferred.** No analytics script, tracking cookie or consent bar in the MVP. The privacy page says no analytics is used. |
+| Google sign-in (UC-79) | **Hidden for the launch.** Email + password only. The implemented Google code and its local tests stay, behind a disabled UI entry; no Google Cloud setup or real-OAuth verification is required. |
+| Account deletion (UC-84) | **Kept, simpler.** Settings → "Delete account", confirm by typing the event address, everything is deleted immediately and the user is signed out. **No confirmation email.** |
+| Retention (SYS-9, SYS-10, SYS-11) | **Kept, simpler.** The daily cron sends **one** warning email 30 days before `purge_at` (no 7-day warning), purges on/after `purge_at`, shows the archived state and cleans unfinished uploads. `purge_warned_7_at` stays unused. |
+| Performance (M7) | **One manual Lighthouse run** on Preview for the three guest pages, recorded with results; the JS budget is read from `next build` output. No CI gate. |
+| Load test (M8) | **20** concurrent upload sessions × 5 photos (not 200). |
+| Preview E2E (M8) | Full suite runs locally/in CI; on Preview only a **smoke run**: S1, S5, S7, S11. |
+| Docs (M8) | `README.md` + `RUNBOOK.md`. Refreshing `API.md` and `USE_CASES.txt` is deferred. |
+
+Kept unchanged: legal pages (draft, sr/en/ru) and the legal-review launch gate, security headers, `npm audit`, the cut-feature check, landing-page links to the demo, Preview + Production on Vercel/Supabase with real Resend delivery, manual testing on real phones, backup/restore, and the superadmin's storage-limit and retention settings (UC-88/UC-89).
+
 ## 1. Goal and scope
 
 ### 1.1 MVP goal
@@ -38,7 +55,7 @@ An organizer (a couple or a person being celebrated) opens an account themselves
 | Account | Public signup (email + password), email verification, forgot password, Google sign-in, onboarding wizard, change email and password, delete own account |
 | Photos | Direct upload to Supabase Storage; the original is kept; the system generates a thumbnail and a web version; the organizer downloads all originals (ZIP) |
 | Email | Real sending via Resend: account emails (verification, reset, email change), "photos are ready", pre-deletion warnings; all in 3 languages |
-| Privacy | Privacy policy and terms of use, analytics consent (Vercel Web Analytics), automatic data deletion after the event (default 3 months, changeable per account by the superadmin), account deletion |
+| Privacy | Privacy policy and terms of use, no analytics in the MVP (lean scope), automatic data deletion after the event (default 3 months, changeable per account by the superadmin), account deletion |
 | Superadmin | All existing powers (UC-71 – UC-76) plus per-account data retention and storage limits |
 | Demo | The existing Vite prototype moves to `apps/demo`, unchanged, and stays as a sales demo on the mock backend (`npm run build:demo`) |
 
@@ -294,7 +311,7 @@ The confirmation email arrives in the language chosen in the UI.
 
 **UC-78 Resend confirmation.** A user with an unconfirmed email tries to sign in → "Confirm your email before signing in" and a "Pošalji ponovo" button (re-enabled after 60 s). The same button is on the "Check your email" screen.
 
-**UC-79 Google sign-in.** A "Continue with Google" button on sign-in and signup. First time → the profile is created automatically, then onboarding. If an account with the same (confirmed) email already exists, Google is linked to that account. Google users accept the terms on the first onboarding step; acceptance stores the document versions and timestamp. Pass the selected locale in OAuth `queryParams`/redirect state where supported and otherwise persist the `lang` cookie through the callback; never put locale or tokens in logs.
+**UC-79 Google sign-in.** *(Lean scope: hidden for the launch; the code stays.)* A "Continue with Google" button on sign-in and signup. First time → the profile is created automatically, then onboarding. If an account with the same (confirmed) email already exists, Google is linked to that account. Google users accept the terms on the first onboarding step; acceptance stores the document versions and timestamp. Pass the selected locale in OAuth `queryParams`/redirect state where supported and otherwise persist the `lang` cookie through the callback; never put locale or tokens in logs.
 
 **UC-80 Forgot password.** "Forgot your password?" on sign-in → `/zaboravljena-lozinka` → enter email → always the same message "If the account exists, we sent a link". The link opens `/nova-lozinka`, where the new password is entered twice. After saving, the user stays signed in on the current session, Supabase `signOut({ scope: 'others' })` revokes other refresh sessions, `POST /auth/password/complete` sets the access-token cutoff, and the client immediately refreshes the current session so it receives a post-cutoff token.
 *Errors:* expired link → message and a button for a new link.
@@ -311,13 +328,13 @@ The confirmation email arrives in the language chosen in the UI.
 
 **UC-83 Change password.** Settings → Account → current password + new password (twice). Wrong current password → error. Revoke other Supabase refresh sessions and set `tokens_valid_after` as in UC-80; revoking refresh tokens alone is insufficient because old access tokens remain valid until expiry. A user signed in only through Google sees "Set password", which sends the UC-80 email.
 
-**UC-84 Delete account.** Settings → "Delete account" → a dialog explains what will be deleted (account, event, guests, photos, emails) and that it cannot be undone, and suggests downloading photos first (UC-85). The user types their event's address (slug) and confirms. Everything is deleted immediately (as in UC-76); the user is signed out and gets a confirmation email. The superadmin cannot delete themselves this way.
+**UC-84 Delete account.** Settings → "Delete account" → a dialog explains what will be deleted (account, event, guests, photos, emails) and that it cannot be undone, and suggests downloading photos first (UC-85). The user types their event's address (slug) and confirms. Everything is deleted immediately (as in UC-76) and the user is signed out (lean scope: no confirmation email). The superadmin cannot delete themselves this way.
 
 **UC-85 Download originals.** Photos → "Download all" → choose "Approved" or "All" → the browser builds a ZIP on the fly (streaming, without holding everything in memory) from paginated signed-original responses, with "N / M" progress. File names: `<sender>_<date>_<id>.<ext>`; sanitize path characters and use the unique ID to prevent collisions. Streaming uses a browser-supported stream saver/service worker with no third-party receiver; provide a tested desktop Chromium fallback of smaller batches or individual originals where Safari cannot stream large archives. Warn before very large downloads and never buffer the whole ZIP.
 *Errors:* a single photo that fails after 3 attempts is skipped, and the end screen lists what wasn't downloaded. The enlarged view also has "Download original" for a single photo.
 *Note:* this wasn't picked as a separate feature, but it is mandatory because of auto-deletion (SYS-9). Without it, organizers lose their photos after 3 months.
 
-**UC-86 Analytics consent.** On the first visit to any page (guest pages included) a bar appears at the bottom: "We use anonymous, cookieless visit analytics to improve the site." with "Accept", "Decline" and a link to the privacy policy. Vercel Web Analytics loads **only after "Accept"**. The choice is stored in the browser; a "Privacy settings" link in the footer changes it.
+**UC-86 Analytics consent.** *(Lean scope: deferred — no analytics, no bar.)* On the first visit to any page (guest pages included) a bar appears at the bottom: "We use anonymous, cookieless visit analytics to improve the site." with "Accept", "Decline" and a link to the privacy policy. Vercel Web Analytics loads **only after "Accept"**. The choice is stored in the browser; a "Privacy settings" link in the footer changes it.
 
 **UC-87 Legal pages.** `/privatnost` and `/uslovi`, in 3 languages. Linked from signup, onboarding (Google), the landing page footer and guest page footers, and the upload page ("By sending photos you accept the [terms]"). The content is a **draft** the agent writes from a template (who the controller is, which data, purpose, retention per SYS-9, processors: Supabase, Vercel, Resend, user rights under ZZPL/GDPR, contact), clearly marked "DRAFT – pending legal review" in the code (not on the page).
 
@@ -330,7 +347,7 @@ The confirmation email arrives in the language chosen in the UI.
 | # | Rule |
 |---|---|
 | SYS-9 | **Auto-deletion.** `purge_at` is the instant at 00:00 Europe/Belgrade on the calendar date produced by `date + retention_months` (not a fixed number of 30-day months), stored in UTC. On/after `purge_at` the daily cron deletes all of the event's files from Storage plus its photos, guests, QR subscribers and `email_log` rows, and sets `purged_at`. The account and event (names, date, invitation) remain. Personal links, QR upload and the gallery then show "This event has been archived". The organizer sees an empty app with the bar "Data was deleted on <date>" and cannot add guests or photos. If the event date or retention period changes before purging, `purge_at` is recalculated, and warnings reset if the new date is later. A purged event is irreversible: editing its date/retention neither restores data nor clears `purged_at` |
-| SYS-10 | **Email warnings** to the organizer 30 and 7 days before `purge_at`, each at most once (`purge_warned_*_at`), with a link to the download |
+| SYS-10 | **Email warning** to the organizer 30 days before `purge_at`, at most once (`purge_warned_30_at`), with a link to the download (lean scope: no 7-day warning) |
 | SYS-11 | **Unfinished uploads:** photos in `uploading` older than 24 h are deleted (row and file) by the daily cron |
 | SYS-12 | **Rate limiting** (§8.2). Exceeding it → `429` with the localized message "Too many attempts, please try again shortly." |
 | SYS-13 | **Email language:** account emails use `profiles.locale` when a profile exists. During signup and other pre-profile flows, the hook uses validated Supabase `user_metadata.locale`, falling back to `sr`. Language changes update the profile; auth metadata is updated too when practical. The "photos are ready" email uses the language the guest had when leaving their email (`notify_locale`) |
@@ -523,7 +540,7 @@ Target scale per event: up to 500 guests, up to 5000 photos, up to 200 guests up
 6. Photos: "Download all" (UC-85), `thumbUrl`/`url`.
 7. Upload page: new flow (§7.1) and a link to the terms.
 8. Admin: retention and per-account storage-limit fields, storage usage, "Deleted on" column, display of accounts without onboarding.
-9. Consent bar + `@vercel/analytics` rendered only after consent (UC-86); footer with legal links.
+9. Footer with legal links (lean scope: no consent bar or analytics).
 10. Not ported: everything in §1.3 (design requests, print request, demo reset, demo login buttons).
 11. i18n per D13; `<html lang>` follows the cookie; the tab title and every error message are translated as in UC-10.
 12. Error and loading states: `not-found` and `error` boundaries per route segment, styled like the prototype's "Stranica nije pronađena" / UC-70 pages.

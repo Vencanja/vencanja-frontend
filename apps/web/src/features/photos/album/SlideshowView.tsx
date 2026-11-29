@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Icon } from '@/components/Icon';
 
 import { Polaroid } from './Polaroid';
-import { HAND, jitter, type AlbumPhoto } from './polaroid';
+import { HAND, jitter, type AlbumPhoto } from './polaroid-utils';
 
 const SPEEDS = { 3000: 'fast', 5000: 'normal', 8000: 'slow' } as const;
 

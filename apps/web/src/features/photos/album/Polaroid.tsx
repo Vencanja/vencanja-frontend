@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { HAND, jitter, type AlbumPhoto } from './polaroid';
+import { HAND, jitter, type AlbumPhoto } from './polaroid-utils';
 
 export const TAPES = [
   'rgba(240,214,160,0.8)',

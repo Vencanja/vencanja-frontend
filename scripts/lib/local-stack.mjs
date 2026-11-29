@@ -172,6 +172,8 @@ export const writeLocalEnv = (status) => {
     SUPABASE_AUTH_HOOK_SECRET: ensureAuthHookSecret(),
     METRICS_ENABLED: 'true',
     METRICS_TOKEN: metricsToken,
+    // Local-only bearer for `POST /api/cron/daily` (SYS-9 – SYS-11); never reused elsewhere.
+    CRON_SECRET: randomBytes(24).toString('hex'),
     DIAGNOSTICS_ENABLED: 'true',
     NEXT_PUBLIC_DIAGNOSTICS_ENABLED: 'true',
   };

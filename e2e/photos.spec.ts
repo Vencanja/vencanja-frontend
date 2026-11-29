@@ -8,7 +8,6 @@ import {
   createOrganizer,
   filePayload,
   listPhotos,
-  patchSettings,
   readZip,
   signInUi,
   type Organizer,
@@ -80,7 +79,13 @@ test('S8 QR upload with auto-approve appears in the album; turning QR upload off
   browser,
 }, testInfo) => {
   const organizer = await createOrganizer('s8', testInfo.project.name);
-  await patchSettings(organizer, { autoApprovePhotos: true, allowGeneralUpload: true });
+  await signInUi(page, organizer.email);
+  // UC-55: turn on auto-approve in Settings (QR upload is on by default).
+  await gotoHydrated(page, '/app/podesavanja');
+  await page.getByLabel(/Automatski odobri nove fotografije/).check();
+  await expect(page.getByLabel(/Dozvoli slanje preko QR koda/)).toBeChecked();
+  await page.getByRole('button', { name: 'Sačuvaj', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Podešavanja su sačuvana' })).toBeVisible();
 
   const guestContext = await browser.newContext();
   const guest = await guestContext.newPage();
@@ -88,12 +93,15 @@ test('S8 QR upload with auto-approve appears in the album; turning QR upload off
   await guest.getByLabel('Šalje').fill('Kum Petar');
   await upload(guest, [await filePayload('qr-1.jpg', 11), await filePayload('qr-2.jpg', 12)], 2);
 
-  await signInUi(page, organizer.email);
   await gotoHydrated(page, '/app/veliki-album');
   await expect(approvedPolaroids(page)).toHaveCount(2);
   await expect(page.getByText('Kum Petar').first()).toBeVisible();
 
-  await patchSettings(organizer, { allowGeneralUpload: false });
+  // UC-56: turn QR uploads off in Settings.
+  await gotoHydrated(page, '/app/podesavanja');
+  await page.getByLabel(/Dozvoli slanje preko QR koda/).uncheck();
+  await page.getByRole('button', { name: 'Sačuvaj', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Podešavanja su sačuvana' })).toBeVisible();
   await gotoHydrated(guest, `/w/${organizer.slug}/upload`);
   await expect(guest.getByRole('heading', { name: 'Slanje je isključeno' })).toBeVisible();
   await guestContext.close();

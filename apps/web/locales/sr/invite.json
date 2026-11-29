@@ -91,7 +91,9 @@
     "someFailed_few": "{{count}} fotografije nisu poslate. Pokušajte ponovo ili ih preskočite.",
     "someFailed_other": "{{count}} fotografija nije poslato. Pokušajte ponovo ili ih preskočite.",
     "finish": "Završi",
-    "progressAria": "Ukupan napredak slanja"
+    "progressAria": "Ukupan napredak slanja",
+    "acceptTermsBefore": "Slanjem slika prihvatate",
+    "acceptTermsLink": "uslove korišćenja"
   },
   "rsvp": {
     "title": "Potvrdite dolazak",
@@ -205,5 +207,9 @@
     "title": "{{names}} – pozivnica",
     "description": "Digitalna pozivnica sa svim detaljima i potvrdom dolaska."
   },
-  "backToHome": "Na početnu"
+  "backToHome": "Na početnu",
+  "archived": {
+    "title": "Ovaj događaj je arhiviran",
+    "text": "Fotografije, gosti i poruke su obrisani po isteku roka čuvanja."
+  }
 }

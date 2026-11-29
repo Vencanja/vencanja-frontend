@@ -45,6 +45,8 @@ export type PublicGalleryPhoto = {
 
 export type PublicGallery = {
   open: boolean;
+  /** SYS-9: the event's data was deleted. */
+  archived?: boolean;
   mode: 'now' | 'after_wedding' | 'manual';
   opensAt: string | null;
   /** Approved photos in the category, across all pages. */

@@ -43,7 +43,7 @@ The agent must report the checks it actually ran. A faster model should receive 
 | Email | Resend |
 | Custom design and album print requests | Cut from MVP |
 | Accounts | Public self-signup, no payments; superadmin keeps all powers |
-| Auth | Email verification, forgot password, Google sign-in, change email and password |
+| Auth | Email verification, forgot password, change email and password; Google sign-in built but hidden for the launch (lean scope, 2026-11-28) |
 | Signup | Short form + onboarding wizard |
 | Demo | Mock build kept separately |
 | Local development | Fully local M0–M6; Supabase CLI + Inbucket, deterministic seeds, no hosted services |
@@ -51,9 +51,9 @@ The agent must report the checks it actually ran. A faster model should receive 
 | Limits | No payments or commercial quotas; **50 MB/event default**, adjustable per account by the superadmin (UC-88) |
 | Photo extras | Thumbnail + web version (no HEIC, no video) |
 | Tests | Full pyramid (unit, integration, component, E2E, coverage thresholds) |
-| Privacy | Legal pages, analytics consent, account self-deletion, auto-retention |
+| Privacy | Legal pages, account self-deletion (no confirmation email), auto-retention with one 30-day warning (lean scope, 2026-11-28) |
 | Retention | Configurable by superadmin, default 3 months |
-| Analytics | Vercel Web Analytics |
+| Analytics | None in the MVP (lean scope, 2026-11-28); Vercel Web Analytics with consent can come later |
 | Events per account | One |
 | Spec language | English (app UI stays Serbian, English, Russian) |
 

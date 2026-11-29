@@ -14,10 +14,12 @@ import { requestLogger } from './middleware/request-logger.ts';
 import { adminRoutes } from './routes/admin.ts';
 import { authEmailRoutes } from './routes/auth-email.ts';
 import { authRoutes } from './routes/auth.ts';
+import { cronRoutes } from './routes/cron.ts';
 import { diagnosticsRoutes } from './routes/diagnostics.ts';
 import { guestRoutes } from './routes/guests.ts';
 import { healthRoutes } from './routes/health.ts';
 import { metricsRoutes } from './routes/metrics.ts';
+import { notificationRoutes } from './routes/notifications.ts';
 import { onboardingRoutes } from './routes/onboarding.ts';
 import { photoRoutes } from './routes/photos.ts';
 import { publicRoutes } from './routes/public.ts';
@@ -42,6 +44,7 @@ app.route('/', metricsRoutes);
 app.route('/', authEmailRoutes);
 app.route('/', diagnosticsRoutes);
 app.route('/', authRoutes);
+app.route('/', cronRoutes);
 app.route('/', onboardingRoutes);
 
 // Organizer data routes: 401 without a token, 409 onboardingRequired until UC-81 is done.
@@ -49,6 +52,7 @@ for (const prefix of ['/weddings/*', '/guests/*', '/photos/*']) app.use(prefix, 
 app.route('/', weddingRoutes);
 app.route('/', guestRoutes);
 app.route('/', photoRoutes);
+app.route('/', notificationRoutes);
 
 // SYS-12: the public guest API is limited by trusted IP; RSVP/notify have the stricter
 // write window on top of the general read limit. Middleware is registered before the

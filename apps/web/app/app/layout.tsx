@@ -1,3 +1,4 @@
+import { businessDate } from '@uspomena/shared';
 import { findEventForOwner, getProfileById } from '@uspomena/api/server-only';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -5,6 +6,7 @@ import type { ReactNode } from 'react';
 import { AppShell } from '@/components/AppShell';
 import { getServerAuth } from '@/lib/auth/server';
 import { LocaleProvider } from '@/lib/i18n/client';
+import { formatDate } from '@/lib/format';
 import { getTranslator } from '@/lib/i18n/server';
 
 /**
@@ -45,6 +47,22 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           logout: t('onboarding.logout'),
         }}
       >
+        {event?.purgedAt ? (
+          <div
+            role="status"
+            data-testid="archived-bar"
+            className="small"
+            style={{
+              padding: '12px 16px',
+              borderRadius: 12,
+              background: '#F4EDE4',
+              border: '1px solid #E4D6C3',
+              marginBottom: 20,
+            }}
+          >
+            {t('dashboard:retention.deleted', { date: formatDate(businessDate(event.purgedAt), locale) })}
+          </div>
+        ) : null}
         {children}
       </AppShell>
     </LocaleProvider>

@@ -23,10 +23,17 @@ export function Modal({
   wide?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // The latest `onClose`, so an inline handler from a re-rendering parent does not
+  // re-run the effect below (which would steal focus on every keystroke).
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  }, [onClose]);
 
+  // Once per opening: Escape closes, focus moves into the dialog, the page stops scrolling.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') closeRef.current();
     };
     document.addEventListener('keydown', onKey);
     ref.current?.querySelector<HTMLElement>('input, textarea, select, button')?.focus();
@@ -36,7 +43,7 @@ export function Modal({
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = previous;
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>

@@ -14,6 +14,7 @@ import type { ReactNode } from 'react';
 
 import { HydrationMarker } from '@/components/HydrationMarker';
 import { getLocale } from '@/lib/i18n/locale';
+import { createTranslator } from '@/lib/i18n/server';
 
 export const metadata: Metadata = {
   title: 'Uspomena · pozivnice i album venčanja',
@@ -21,11 +22,21 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale();
+  const { t } = createTranslator(locale);
   return (
     <html lang={locale}>
       <body>
         <HydrationMarker />
         {children}
+        {/* UC-87: the legal pages are linked from every page (landing, guest pages, app). */}
+        <footer
+          aria-label={t('common:legal.footerAria')}
+          className="xs muted"
+          style={{ display: 'flex', gap: 16, justifyContent: 'center', padding: '24px 16px 32px' }}
+        >
+          <a href="/privatnost">{t('common:legal.privacy')}</a>
+          <a href="/uslovi">{t('common:legal.terms')}</a>
+        </footer>
       </body>
     </html>
   );

@@ -39,5 +39,16 @@
     "confirmTitle": "Resetovati demo podatke?",
     "confirm": "Resetuj",
     "confirmText": "Sve izmene (gosti, slike, album, zahtevi) biće obrisane i vraćene na početne demo podatke."
+  },
+  "deleteAccount": {
+    "title": "Brisanje naloga",
+    "text": "Trajno brišete nalog, događaj, goste, slike i sve poruke.",
+    "button": "Obriši nalog",
+    "dialogTitle": "Obrisati nalog?",
+    "dialogText": "Brišu se nalog, događaj, gosti, slike i sve poruke, odmah i trajno. Ovo ne može da se vrati.",
+    "download": "Preuzmite slike pre brisanja",
+    "confirmLabel": "Upišite adresu događaja ({{slug}}) da potvrdite",
+    "confirm": "Trajno obriši",
+    "failed": "Brisanje nije uspelo: {{message}}"
   }
 }

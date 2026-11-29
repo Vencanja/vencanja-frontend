@@ -94,6 +94,14 @@ export function GalleryPage({
           <p className="muted small" style={{ padding: 24, textAlign: 'center' }}>
             {t('common:actions.loading')}
           </p>
+        ) : gallery.archived ? (
+          <div
+            className="stack"
+            style={{ maxWidth: 520, margin: '0 auto', padding: '56px 20px', textAlign: 'center' } as CSSProperties}
+          >
+            <h1 style={{ fontSize: 30 }}>{t('archived.title')}</h1>
+            <p className="muted">{t('archived.text')}</p>
+          </div>
         ) : !gallery.open ? (
           <div
             className="stack"
