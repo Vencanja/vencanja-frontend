@@ -14,6 +14,12 @@ Three decisions taken at the start of M2 (recorded so they are not silently chan
 
 Evidence: 8 integration tests against the local stack — missing/invalid token `401`, seeded couple profile `200`, profile created for a brand-new auth user `201` (then deleted), deactivated profile `401 accountDisabled`, and a token issued before `tokens_valid_after` `401 sessionExpired`.
 
+## 2026-11-29 — M7: Vercel project and Preview wiring
+
+- The repository moved to the `Vencanja` GitHub organization because Vercel imports only from accounts/organizations the user belongs to (a collaborator on a personal repository cannot import it). The Vercel GitHub app is installed on the organization; project `uspomena` (root `apps/web`, Node 24.x, framework Next.js, functions in `fra1` next to the Frankfurt database).
+- Owner decision: Vercel Authentication is off for this project, so the Supabase Send Email Hook, manual cron runs and guest links reach Previews; Previews hold only staging data.
+- Secrets are Preview-only; Production has no variables until the M8 production setup. The first Git deployment after creating the project was built as `production` (with no variables and no framework preset) before the settings were corrected; it has no data and is replaced or removed once a correct deployment exists.
+
 ## 2026-11-28 — M7: landing page (UC-01)
 
 - Ported the demo landing page (nav, hero, invitation art, feature cards) to `apps/web/app/page.tsx`. "Napravi nalog" → `/registracija`; "Isprobaj demo" → `NEXT_PUBLIC_DEMO_URL`; "Pogledaj kao gost" and the nav guest link → `${NEXT_PUBLIC_DEMO_URL}/i/demo-jelena`. Without a demo URL those links are hidden instead of broken.
