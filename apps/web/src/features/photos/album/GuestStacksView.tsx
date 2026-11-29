@@ -4,7 +4,7 @@ import { useMemo, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Polaroid } from './Polaroid';
-import { HAND, jitter, type AlbumPhoto } from './polaroid';
+import { HAND, jitter, type AlbumPhoto } from './polaroid-utils';
 
 /** Photos grouped into fanned stacks per guest (UC-47), over the loaded pages. */
 export function GuestStacksView({

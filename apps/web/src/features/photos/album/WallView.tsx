@@ -1,7 +1,7 @@
 'use client';
 
 import { Polaroid } from './Polaroid';
-import { jitter, type AlbumPhoto } from './polaroid';
+import { jitter, type AlbumPhoto } from './polaroid-utils';
 
 /** Overlapping polaroid wall (UC-46); more pages load with the board's "show more". */
 export function WallView({

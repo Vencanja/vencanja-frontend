@@ -11,7 +11,7 @@ import { formatDate } from '@/lib/format';
 import { Lightbox } from '../Lightbox';
 import { fetchEventPhotos, useSignedPages } from '../signed-photos';
 import { GuestStacksView } from './GuestStacksView';
-import { HAND, type AlbumPhoto } from './polaroid';
+import { HAND, type AlbumPhoto } from './polaroid-utils';
 import { SlideshowView } from './SlideshowView';
 import { WallView } from './WallView';
 
