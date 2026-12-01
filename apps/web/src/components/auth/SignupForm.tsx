@@ -57,7 +57,8 @@ export function SignupForm({ copy, locale, onSignUp = signUp, onCreated }: Signu
     setBusy(false);
     if (!result.ok) return setError(copy.error);
 
-    if (onCreated) onCreated(email.trim());
+    if (result.signedIn) router.push('/onboarding');
+    else if (onCreated) onCreated(email.trim());
     else router.push(`/potvrda-emaila?email=${encodeURIComponent(email.trim())}`);
   };
 

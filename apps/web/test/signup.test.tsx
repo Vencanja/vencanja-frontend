@@ -4,6 +4,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { SignupForm, type SignupCopy } from '../src/components/auth/SignupForm';
 
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn() }) }));
+
 const copy: SignupCopy = {
   email: 'Email',
   password: 'Lozinka',
@@ -57,6 +60,20 @@ describe('SignupForm (UC-77)', () => {
 
     expect(onSignUp).toHaveBeenCalledWith({ email: 'ana@uspomena.test', password: 'lozinka-123', locale: 'en' });
     expect(onCreated).toHaveBeenCalledWith('ana@uspomena.test');
+  });
+
+  it('goes straight to onboarding when Supabase signs the user in (email confirmation off)', async () => {
+    push.mockClear();
+    const onSignUp = vi.fn().mockResolvedValue({ ok: true, signedIn: true });
+    const onCreated = vi.fn();
+    render(<SignupForm copy={copy} locale="sr" onSignUp={onSignUp} onCreated={onCreated} />);
+
+    await fill('ana@uspomena.test', 'lozinka-123');
+    await userEvent.click(screen.getByRole('checkbox'));
+    await userEvent.click(screen.getByRole('button', { name: 'Napravi nalog' }));
+
+    expect(push).toHaveBeenCalledWith('/onboarding');
+    expect(onCreated).not.toHaveBeenCalled();
   });
 
   it('shows an error when the account could not be created', async () => {

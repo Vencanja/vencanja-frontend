@@ -71,11 +71,11 @@ export const signUp = async (input: {
   email: string;
   password: string;
   locale: Language;
-}): Promise<{ ok: boolean; message?: string }> => {
+}): Promise<{ ok: boolean; signedIn?: boolean; message?: string }> => {
   const auth = getBrowserAuth();
   if (!auth) return { ok: false, message: 'Supabase is not configured.' };
 
-  const { error } = await auth.auth.signUp({
+  const { data, error } = await auth.auth.signUp({
     email: input.email.trim(),
     password: input.password,
     options: {
@@ -90,7 +90,13 @@ export const signUp = async (input: {
   });
   // An existing address must look exactly like a new one (UC-77): the caller shows
   // the same "check your email" screen and never reveals whether the account exists.
-  return { ok: !error || error.code === 'user_already_exists', message: error?.message };
+  // With "Confirm email" off (tester environments without a mail domain) Supabase
+  // returns a session right away, so the caller goes straight to onboarding.
+  return {
+    ok: !error || error.code === 'user_already_exists',
+    signedIn: !error && Boolean(data.session),
+    message: error?.message,
+  };
 };
 
 export const resendConfirmation = async (email: string): Promise<{ ok: boolean; message?: string }> => {
