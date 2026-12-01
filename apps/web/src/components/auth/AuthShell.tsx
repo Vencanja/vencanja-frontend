@@ -40,16 +40,6 @@ export function BrandRow({ children }: { children?: ReactNode }) {
   );
 }
 
-export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
-  return (
-    <label className="field">
-      <span>{label}</span>
-      {children}
-      {hint ? <span className="xs muted">{hint}</span> : null}
-    </label>
-  );
-}
-
 export function FormError({ children }: { children: ReactNode }) {
   return (
     <div className="form-error" role="alert">

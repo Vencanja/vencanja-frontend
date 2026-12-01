@@ -8,8 +8,7 @@ import { PhoneRequiredModal, type PhoneRequiredCopy } from '@/components/PhoneRe
 import { SignOutButton } from '@/components/auth/SignOutButton';
 
 /**
- * Minimal organizer shell for M2: brand, two nav links and sign-out, plus the
- * UC-07 phone gate. The prototype's sidebar is ported with the dashboard in M3.
+ * Organizer shell: brand, the six section links, sign-out and the UC-07 phone gate.
  */
 export function AppShell({
   children,

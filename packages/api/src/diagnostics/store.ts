@@ -87,9 +87,3 @@ export const readTraceLogs = (traceId: string): DiagnosticLogLine[] => {
   }
   return lines.sort((a, b) => (a.time ?? 0) - (b.time ?? 0)).slice(-500);
 };
-
-/** Reset for tests. */
-export const resetDiagnosticsForTests = (): void => {
-  stream?.end();
-  stream = null;
-};

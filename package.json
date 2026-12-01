@@ -24,7 +24,6 @@
     "typecheck": "npm run typecheck -w @uspomena/web && npm run typecheck -w @uspomena/api && npm run typecheck -w @uspomena/shared && tsc --noEmit -p tsconfig.e2e.json",
     "test:unit": "npm run test:unit -w @uspomena/shared && npm run test:unit -w @uspomena/api",
     "test:component": "npm run test:component -w @uspomena/web",
-    "spike:check": "node scripts/spike-check.mjs",
     "supabase:start": "supabase start",
     "supabase:stop": "supabase stop",
     "dev:bootstrap": "node scripts/dev-bootstrap.mjs",

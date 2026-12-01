@@ -20,7 +20,6 @@
     "db:seed": "node src/db/seed.ts"
   },
   "dependencies": {
-    "@hono/vercel": "1.0.1",
     "@react-email/components": "1.0.12",
     "@uspomena/shared": "^0.1.0",
     "drizzle-orm": "0.45.4",

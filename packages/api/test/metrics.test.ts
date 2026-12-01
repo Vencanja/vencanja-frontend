@@ -49,7 +49,7 @@ describe('/api/metrics', () => {
 
   it('serves Prometheus metrics with normalized route labels', async () => {
     enableMetrics();
-    await app.request('/api/spike/echo');
+    await app.request('/api/cron/daily'); // 401 without the secret; needs no database
     await app.request('/api/unknown-route');
 
     const response = await app.request('/api/metrics', { headers: { authorization: 'Bearer local-metrics-token' } });
@@ -59,7 +59,7 @@ describe('/api/metrics', () => {
     expect(response.headers.get('content-type')).toContain('text/plain');
     expect(text).toContain('http_requests_total');
     expect(text).toContain('http_request_duration_seconds');
-    expect(text).toContain('route="/api/spike/echo"');
+    expect(text).toContain('route="/api/cron/daily"');
     expect(text).toContain('route="/api/*"');
     expect(text).not.toContain('unknown-route');
   });

@@ -207,7 +207,7 @@ export const findEventForOwner = async (ownerId: string): Promise<EventRow | nul
   return event ?? null;
 };
 
-/** Slug uniqueness for later edits (PATCH in M3); ignores the event being edited. */
+/** Slug uniqueness for edits (`PATCH /weddings/:id`); ignores the event being edited. */
 export const slugTakenByOther = async (slug: string, eventId: string): Promise<boolean> => {
   const [row] = await getDb()
     .select({ id: events.id })

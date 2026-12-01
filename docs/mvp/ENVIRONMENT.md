@@ -32,7 +32,7 @@ The existing root Vite `.env*` files describe the prototype/demo. They are not t
 | `EMAIL_DRIVER` | Server | M1/M2 | `smtp` locally/test, `resend` in Preview/Production; unknown values fail closed |
 | `SMTP_URL` | **Server only** | Local/M2 | Local Mailpit SMTP, default `smtp://127.0.0.1:54325`; no real local email delivery |
 | `EMAIL_ALLOWLIST` | **Server only** | M7 Preview | Comma-separated permitted Preview recipients (case-insensitive); others are reported as failed (`sent` stays empty, `email_log` records the reason), never silently dropped; leave empty in Production |
-| `SUPABASE_AUTH_HOOK_SECRET` | **Server only** | M1 local spike/M2 full flows | Standard Webhooks verification for the raw Send Email Hook body; generated into the git-ignored `supabase/.auth-hook-secret` by `dev:bootstrap` |
+| `SUPABASE_AUTH_HOOK_SECRET` | **Server only** | M1/M2 | Standard Webhooks verification for the raw Send Email Hook body; generated into the git-ignored `supabase/.auth-hook-secret` by `dev:bootstrap` |
 | `CRON_SECRET` | **Server only** | M6 | Bearer secret for `/api/cron/daily` (Vercel Cron sends `GET`, manual runs may `POST`). Empty = the route answers `401`. `dev:bootstrap`/`dev:reset` generate a local random value in `apps/web/.env.local`; `?now=` time injection is ignored in production |
 | `RETENTION_MONTHS_DEFAULT` | Server | M1/M2 | New-event retention default `3`; stored per event thereafter |
 | `EVENT_STORAGE_LIMIT_MB_DEFAULT` | Server | M1/M4 | New-event limit `50`; stored per event and superadmin-adjustable thereafter |
@@ -69,13 +69,13 @@ Exact generated local values come from the Supabase CLI, not from committed exam
 - **Resend:** test/allow-listed Preview behavior; verified production domain, SPF and DKIM.
 - **Vercel:** correct root/app directory, locked Node major, environment separation, controlled migration job and UTC cron `0 1 * * *`.
 
-### 4.1 Staging / Preview (set up 2026-11-29)
+### 4.1 Tester deployment (testing phase, since 2026-12-01)
 
-- **GitHub:** `Vencanja/vencanja-frontend` (organization). The Vercel GitHub app is installed on the organization.
-- **Supabase:** project `uspomena-staging` (eu-central-1, free plan). Schema from `packages/api/db/migrations` (recorded in `drizzle.__drizzle_migrations`), private `photos` bucket, Auth Site URL / redirect `https://uspomena-git-specs-mvp-fbrg141s-projects.vercel.app/**`, HTTPS Send Email Hook to `/api/hooks/auth-email`.
-- **Vercel:** project `uspomena`, root `apps/web`, Node 24.x, production branch `main` (production deploys only after the consolidated PR merges). Every push to `specs/mvp` builds a Preview; the branch URL is the Preview `APP_URL`. Vercel Authentication is off for this project so the auth hook, cron and guest links reach Previews.
-- **Preview variables:** public Supabase URL/key, `APP_URL` (branch-scoped), `EMAIL_DRIVER=resend`, `EMAIL_FROM=Uspomena <onboarding@resend.dev>` (Resend test sender until a domain is verified), `EMAIL_ALLOWLIST`, `METRICS_ENABLED=false`, `NEXT_PUBLIC_DIAGNOSTICS_ENABLED=true`; sensitive: `DATABASE_URL` (transaction pooler, port 6543), `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_AUTH_HOOK_SECRET` (`whsec_…`, without `v1,`), `RESEND_API_KEY`, `CRON_SECRET`. None of these are set for Production yet.
-- **Cron on Preview:** Vercel runs crons on production only; trigger Preview runs with `POST /api/cron/daily` and `Authorization: Bearer $CRON_SECRET`.
+- **GitHub:** `Vencanja/vencanja-frontend` (organization), single branch `main`. The Vercel GitHub app is installed on the organization.
+- **Vercel:** project `uspomena`, root `apps/web`, framework Next.js, Node 24.x, functions in `fra1`. Every push to `main` builds a Production deployment at **https://uspomena-kohl.vercel.app** (the tester site). Vercel Authentication is off so the auth hook, cron and guest links reach it. Cron `0 1 * * *` UTC from `apps/web/vercel.json`.
+- **Supabase:** project `uspomena-staging` (eu-central-1, free plan). Schema from `packages/api/db/migrations` (recorded in `drizzle.__drizzle_migrations`), private `photos` bucket. Auth Site URL and redirect `https://uspomena-kohl.vercel.app/**`, HTTPS Send Email Hook to `/api/hooks/auth-email`, "Confirm email" off until a mail domain is verified.
+- **Variables (Production and Preview share the staging values; owner decision 2026-12-01):** public `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; `APP_URL` (`https://uspomena-kohl.vercel.app` for Production); `EMAIL_DRIVER=resend`, `EMAIL_FROM=Uspomena <onboarding@resend.dev>` (Resend test sender until a domain is verified); `METRICS_ENABLED=false`; `NEXT_PUBLIC_DIAGNOSTICS_ENABLED=true`; sensitive `DATABASE_URL` (transaction pooler, port 6543), `SUPABASE_SERVICE_ROLE_KEY` (the secret/`service_role` key, not the publishable one), `SUPABASE_AUTH_HOOK_SECRET` (`whsec_…`, without `v1,`), `RESEND_API_KEY`, `CRON_SECRET`. `EMAIL_ALLOWLIST` is unset (no extra restriction).
+- **Before a public launch (M8):** a separate production Supabase project and variables, a verified Resend domain with "Confirm email" back on, and the legal review. Operating steps: [`../RUNBOOK.md`](../RUNBOOK.md).
 
 ## 5. Canonical root scripts
 
@@ -91,7 +91,7 @@ M0/M1 establish these names so prompts, CI and developers do not invent differen
 | `lint`, `typecheck` | Repository checks, including web/api/shared TypeScript |
 | `lint:fix`, `format`, `format:check` | ESLint autofix; Prettier write/check (frozen demo and specs excluded) |
 | `test:unit`, `test:component` | Vitest suites with configured coverage thresholds |
-| `spike:check` | M0 architecture-spike check against a production Next.js build (`npm run build` first); replaced in M1 |
+| `measure:first-load` | First-load JS (gzip) per guest route against a running production server; fails above 250 KB for `/i/:token` |
 | `test:integration` | API tests against real local Supabase DB/Storage |
 | `test:e2e` | Playwright (Chromium + mobile WebKit) against the local stack; starts the product itself |
 | `db:migrate` | Apply forward-only migrations using `DIRECT_URL`, or the local stack's `DB_URL` when it is unset |
@@ -104,4 +104,4 @@ Workspaces are `@uspomena/web`, `@uspomena/demo`, `@uspomena/api` and `@uspomena
 
 ## 6. Continuous integration
 
-`.github/workflows/ci.yml` runs on pushes to the implementation branch (`specs/mvp`) and on pull requests to `main`: `npm ci`, then `lint`, `typecheck`, `test:unit`, `test:component`, `build` and `build:demo` on the Node version from `.nvmrc`. The integration and E2E jobs start the local Supabase CLI stack; the E2E job also exports the local `NEXT_PUBLIC_SUPABASE_URL`, publishable key, service-role key and the bare `SUPABASE_AUTH_HOOK_SECRET` for the product, while the CLI steps receive the `v1,`-prefixed form of the same generated secret. The workflow intentionally needs no cloud credentials.
+`.github/workflows/ci.yml` still triggers on pushes to the former implementation branch (`specs/mvp`, now deleted) and on pull requests to `main`. Until the owner changes the trigger to pushes on `main` in the GitHub UI (agent tokens cannot edit workflows), run it manually or rely on local checks. It runs: `npm ci`, then `lint`, `typecheck`, `test:unit`, `test:component`, `build` and `build:demo` on the Node version from `.nvmrc`. The integration and E2E jobs start the local Supabase CLI stack; the E2E job also exports the local `NEXT_PUBLIC_SUPABASE_URL`, publishable key, service-role key and the bare `SUPABASE_AUTH_HOOK_SECRET` for the product, while the CLI steps receive the `v1,`-prefixed form of the same generated secret. The workflow intentionally needs no cloud credentials.

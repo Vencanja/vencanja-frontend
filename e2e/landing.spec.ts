@@ -40,8 +40,8 @@ test.describe('landing page', () => {
       const response = await fetch('/i/seedguest001');
       return response.headers.get('cache-control');
     });
-    // `next dev` answers `no-store`; the production build gets the exact
-    // `private, no-store` from proxy.ts, which `npm run spike:check` asserts.
+    // `next dev` answers `no-store`; the production build's exact `private, no-store`
+    // from proxy.ts is asserted by e2e/security.spec.ts against a deployment.
     expect(cacheControl).toMatch(/^(private, )?no-store$/);
   });
 

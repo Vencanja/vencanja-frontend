@@ -45,7 +45,7 @@ test('S17 tester downloads one correlated, redacted diagnostic bundle', async ({
   expect(bundle.events.some((event) => event.kind === 'response' && event.status === 422)).toBe(true);
 
   expect(bundle.spans.length).toBeGreaterThan(0);
-  expect(bundle.spans.some((span) => span.route === '/api/spike/validate' && span.status === 422)).toBe(true);
+  expect(bundle.spans.some((span) => span.route === '/api/diagnostics/validate' && span.status === 422)).toBe(true);
   expect(bundle.requestIds).toContain(bundle.spans[0]?.requestId ?? 'missing');
 
   const serialized = JSON.stringify(bundle);

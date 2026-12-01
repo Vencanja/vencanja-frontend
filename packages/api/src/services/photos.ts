@@ -21,8 +21,6 @@ const ALLOWED_MIME: Record<string, 'jpeg' | 'png' | 'webp'> = {
 };
 const EXTENSION: Record<'jpeg' | 'png' | 'webp', string> = { jpeg: 'jpg', png: 'png', webp: 'webp' };
 export const MAX_UPLOADS_PER_REQUEST = 50;
-export const UPLOAD_URL_TTL_SECONDS = 7200;
-
 export type UploadRequestInput = {
   category?: unknown;
   senderName?: unknown;

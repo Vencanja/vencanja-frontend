@@ -56,8 +56,8 @@ const MIN_PASSWORD = 8;
 
 /**
  * Settings → Account (SPEC §9.2): email change with a pending confirmation,
- * password change/set, phone (UC-08) and language (UC-10). Data retention and
- * account deletion belong to M6.
+ * password change/set, phone (UC-08) and language (UC-10). The retention note and
+ * account deletion (UC-84, UC-89) are rendered by the settings page around it.
  */
 export function AccountSettings({
   profile,

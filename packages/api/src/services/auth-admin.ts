@@ -38,13 +38,6 @@ export const generatePassword = (): string => {
   return Array.from({ length: 10 }, () => alphabet[randomInt(alphabet.length)]).join('');
 };
 
-export const authAdminUser = async (id: string): Promise<AdminAuthUser | null> => {
-  const response = await fetch(adminUrl(`/users/${id}`), { headers: adminHeaders() });
-  if (!response.ok) return null;
-  const user = (await response.json()) as { id: string; email: string; app_metadata?: { providers?: string[] } };
-  return { id: user.id, email: user.email, providers: user.app_metadata?.providers ?? [] };
-};
-
 /** One call instead of an N+1 lookup for the admin account list. */
 export const listAuthProviders = async (): Promise<Map<string, string[]>> => {
   const response = await fetch(adminUrl('/users?per_page=1000'), { headers: adminHeaders() });

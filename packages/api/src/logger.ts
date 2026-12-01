@@ -57,7 +57,7 @@ export const getLogger = (): Logger => {
   return logger;
 };
 
-/** Local trace files are added with the diagnostics task (LOCAL_DEVELOPMENT.md §5). Tests may pass a capturing logger. */
+/** Resets the cached logger; tests may pass a capturing logger instead. */
 export const resetLoggerForTests = (next: Logger | null = null): void => {
   logger = next;
 };

@@ -1,6 +1,6 @@
 # Uspomena MVP – handoff guide
 
-This folder holds everything the implementation agent needs to turn the prototype into an MVP running in production.
+This folder holds the MVP specification, decisions, environment and progress records for Uspomena.
 
 ## What to read, in order
 
@@ -11,26 +11,21 @@ This folder holds everything the implementation agent needs to turn the prototyp
 5. [`DOD.md`](DOD.md): general DoD, milestones M0 – M8 with checklists, acceptance scenarios S1 – S17, final DoD.
 6. `../../USE_CASES.txt`: behavior of every existing feature (UC-01 – UC-76), in Serbian.
 7. `../../API.md`: the current HTTP contract, in Serbian.
-8. `../../src/mock/server.js`: the reference implementation of the business rules.
+8. `../../apps/demo/src/mock/server.js`: the prototype's reference implementation of the business rules.
 
 The specs are written in English. The app UI itself must support Serbian (default), English and Russian.
 
-## Running implementation with Pi
+## Current phase: testing
 
-The repository root [`AGENTS.md`](../../AGENTS.md) is loaded automatically by Pi and defines the implementation loop and stop conditions. Use a separate session for one unchecked DoD item or a small coherent group; do not ask the model to implement the whole MVP in one run. All sessions work on the **same implementation branch**, with a focused commit per completed task, and produce **one consolidated PR only after M8**. The first-task prompt is included at the bottom of `AGENTS.md`.
-
-The agent must report the checks it actually ran. A faster model should receive narrower tasks and more verification, not weaker acceptance criteria. **M0–M6 must run entirely locally with no cloud credentials**, using local Supabase/Auth/Storage, Inbucket, deterministic seeds and local logs/metrics. The human owner supplies credentials only for M7/M8 external integration and deployment, approves billable/destructive operations and verifies external launch gates.
+M0–M7 are implemented and merged into `main`, which deploys the tester site (staging data). The remaining M8 items (load test, real-phone QA, own production Supabase project, verified email domain, legal review) stay open in [`DOD.md`](DOD.md). Day-to-day work is now tester bug reports and feedback: see [`../TESTING.md`](../TESTING.md), [`../RUNBOOK.md`](../RUNBOOK.md) and the repository [`AGENTS.md`](../../AGENTS.md).
 
 ## Rules for the agent
 
-- Create one implementation branch from the committed `specs/mvp` baseline (for example `feat/mvp`) and complete milestones in `DOD.md` order. Deliver one consolidated PR to `main` after M8, not separate milestone PRs.
-- Commit per completed task; the message names the milestone and UC/SYS IDs (e.g. `M3: guests – list import (UC-19)`). Keep commits focused so the large final PR remains reviewable.
-- Tick items in `DOD.md` only once they are shown to work. Append to `PROGRESS.md` after each milestone.
-- Do not change scope. If something can't be done as written, record the deviation in `DECISIONS.md` (SPEC §11). A deviation that adds or removes a feature waits for the owner's approval.
-- Never weaken or skip tests to make them pass.
+- One task per session (one bug, one feedback item or one DoD item). Single branch: focused commits directly on `main`, pushed only when the checks are green; the commit names the bug/UC/SYS IDs.
+- For a bug, add a test that reproduces it before fixing it. Never weaken or skip tests to make them pass.
+- Tick items in `DOD.md` only once they are shown to work. Record deviations in `DECISIONS.md` (newest first); scope changes wait for the owner's approval.
 - Check current Next.js, Vercel, Supabase, Hono and Resend docs before configuring anything; don't rely on memory.
-- The owner provides external secrets for M7/M8 (hosted Supabase service role, Resend, Google OAuth, production `CRON_SECRET`). Local CLI keys are generated locally. Never commit secrets. If an external account or key is missing, complete local work first and stop only the affected external task.
-- Ask the owner before creating any billable resource (Supabase Pro, a domain).
+- Never commit secrets or tester personal data. Ask the owner before creating billable resources or changing hosted settings.
 
 ## Owner decisions (interview, 2026-11-22)
 
@@ -53,7 +48,7 @@ The agent must report the checks it actually ran. A faster model should receive 
 | Tests | Full pyramid (unit, integration, component, E2E, coverage thresholds) |
 | Privacy | Legal pages, account self-deletion (no confirmation email), auto-retention with one 30-day warning (lean scope, 2026-11-28) |
 | Retention | Configurable by superadmin, default 3 months |
-| Analytics | None in the MVP (lean scope, 2026-11-28); Vercel Web Analytics with consent can come later |
+| Analytics | Anonymous, cookieless Vercel Web Analytics, no consent bar (owner decision 2026-11-29; the 2026-11-28 lean scope had none) |
 | Events per account | One |
 | Spec language | English (app UI stays Serbian, English, Russian) |
 

@@ -21,7 +21,7 @@ export function DiagnosticsClient() {
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     startTrace('diagnostics-demo-submit');
-    const response = await apiFetch('/api/spike/validate', {
+    const response = await apiFetch('/api/diagnostics/validate', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'accept-language': 'sr' },
       body: JSON.stringify({ persons }),

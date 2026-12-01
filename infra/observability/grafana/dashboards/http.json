@@ -1,10 +1,7 @@
 {
   "uid": "uspomena-http",
   "title": "Uspomena · local API",
-  "tags": [
-    "uspomena",
-    "local"
-  ],
+  "tags": ["uspomena", "local"],
   "timezone": "browser",
   "editable": false,
   "schemaVersion": 39,

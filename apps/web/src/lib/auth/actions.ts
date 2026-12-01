@@ -5,7 +5,7 @@ import type { Language } from '@uspomena/shared';
 import { apiFetch } from '@/lib/diagnostics/api';
 import { getBrowserAuth } from './browser';
 
-/** Legal-document versions accepted at signup (UC-77); the pages are drafted in M6. */
+/** Legal-document versions accepted at signup (UC-77); bump them when /privatnost or /uslovi change. */
 export const LEGAL_VERSIONS = { terms: '2026-11-22-draft', privacy: '2026-11-22-draft' } as const;
 
 export type AuthProfile = {

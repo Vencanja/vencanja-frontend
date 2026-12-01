@@ -130,7 +130,9 @@ test('S15 only Vercel Web Analytics; no third-party analytics, consent bar or tr
     expect(
       scripts
         .filter((src) => vercelInsights.test(src))
-        .every((src) => src.startsWith('/_vercel/insights/') || src === 'https://va.vercel-scripts.com/v1/script.debug.js'),
+        .every(
+          (src) => src.startsWith('/_vercel/insights/') || src === 'https://va.vercel-scripts.com/v1/script.debug.js',
+        ),
       path,
     ).toBe(true);
     await expect(page.getByRole('button', { name: /^(Prihvati|Accept|Принять)$/ })).toHaveCount(0);

@@ -53,11 +53,11 @@ describe('DiagnosticPanel', () => {
 
   it('downloads the support bundle with the sanitized browser events of the trace', async () => {
     const trace = startTrace('test-submit');
-    record({ kind: 'request', method: 'POST', route: '/api/spike/validate' });
+    record({ kind: 'request', method: 'POST', route: '/api/diagnostics/validate' });
     record({
       kind: 'response',
       method: 'POST',
-      route: '/api/spike/validate',
+      route: '/api/diagnostics/validate',
       status: 422,
       requestId: details.requestId,
     });

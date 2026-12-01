@@ -1,9 +1,8 @@
-import { RuleViolation } from '@uspomena/shared';
 import { Hono, type Context } from 'hono';
 
 import { env } from './env.ts';
 import { errorHandler, notFoundHandler } from './errors.ts';
-import { errorBody, type AppEnv } from './http.ts';
+import type { AppEnv } from './http.ts';
 import { language } from './middleware/language.ts';
 import { metricsMiddleware } from './middleware/metrics.ts';
 import { adminGuard } from './middleware/admin.ts';
@@ -25,12 +24,6 @@ import { photoRoutes } from './routes/photos.ts';
 import { publicRoutes } from './routes/public.ts';
 import { uploadRoutes } from './routes/uploads.ts';
 import { weddingRoutes } from './routes/weddings.ts';
-import { getGuestByToken } from './services/guest.ts';
-import { makeThumbnailProbe } from './services/image.ts';
-
-/** HTTP methods the product API needs (SPEC §6). */
-export const API_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
-export type ApiMethod = (typeof API_METHODS)[number];
 
 const app = new Hono<AppEnv>().basePath('/api');
 
@@ -98,34 +91,6 @@ app.route('/', uploadRoutes);
 // Superadmin routes: 401 without a token, 403 for every other role.
 app.use('/admin/*', adminGuard());
 app.route('/', adminRoutes);
-
-/**
- * M0 architecture spike. These `/spike/*` routes exist only to prove that the
- * Next.js catch-all mounts Hono for every HTTP method, that a Node-only native
- * module (sharp) runs inside the production build, and that a server component
- * can call the same service the API uses. They are replaced by the real routes
- * in M2/M3.
- */
-for (const method of API_METHODS) {
-  app.on(method, '/spike/echo', (c) => c.json({ method: c.req.method, ok: true }));
-}
-
-app.get('/spike/guest/:token', (c) => {
-  const guest = getGuestByToken(c.req.param('token'));
-  return guest ? c.json({ guest }) : c.json(errorBody(c, 'guestNotFound'), 404);
-});
-
-app.post('/spike/image', async (c) => c.json({ thumbnail: await makeThumbnailProbe() }));
-
-/** Local validation failure used by the diagnostics tests and S17 (removed with the spike). */
-app.post('/spike/validate', async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as { persons?: unknown };
-  const persons = Number(body.persons);
-  if (!Number.isInteger(persons) || persons < 1 || persons > 3) {
-    throw new RuleViolation('personsRange', { max: 3 });
-  }
-  return c.json({ ok: true, persons });
-});
 
 app.notFound(notFoundHandler);
 app.onError(errorHandler);

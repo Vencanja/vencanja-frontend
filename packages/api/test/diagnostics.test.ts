@@ -51,7 +51,7 @@ describe('POST /api/diagnostics/export', () => {
           kind: 'request',
           traceId: TRACE,
           method: 'POST',
-          route: '/api/spike/validate',
+          route: '/api/diagnostics/validate',
           // Not allow-listed: must not reach the bundle.
           email: 'gost@uspomena.test',
           authorization: 'Bearer super-secret',
@@ -66,7 +66,13 @@ describe('POST /api/diagnostics/export', () => {
     expect(bundle.schemaVersion).toBe(1);
     expect(bundle.traceId).toBe(TRACE);
     expect(bundle.events).toEqual([
-      { at: '2026-11-22T10:00:00.000Z', kind: 'request', traceId: TRACE, method: 'POST', route: '/api/spike/validate' },
+      {
+        at: '2026-11-22T10:00:00.000Z',
+        kind: 'request',
+        traceId: TRACE,
+        method: 'POST',
+        route: '/api/diagnostics/validate',
+      },
     ]);
     expect(bundle.warnings).toContain('serverLogsMissing');
     expect(bundle.redactions.length).toBeGreaterThan(0);

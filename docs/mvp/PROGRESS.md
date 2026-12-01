@@ -2,6 +2,42 @@
 
 One entry per completed milestone: what was done, what wasn't, known issues. Tasks and their evidence live in [`DOD.md`](DOD.md); deviations and tooling decisions live in [`DECISIONS.md`](DECISIONS.md).
 
+## Testing phase (from 2026-12-01)
+
+**State:** M0–M6 complete; M7 mostly complete (below); M8 open. `main` is the only branch and deploys the tester site https://uspomena-kohl.vercel.app on the staging Supabase project. Tester guide: [`../TESTING.md`](../TESTING.md); operations: [`../RUNBOOK.md`](../RUNBOOK.md).
+
+**Done for the testing phase**
+
+- Tester signup fixed: Production had no variables after the switch to `main` (`/api/health` reported `db:error`), so no tester could sign up. Production now shares the staging variables, `APP_URL` points to the tester site, and signup goes straight to onboarding when Supabase returns a session (email confirmation off until a mail domain exists).
+- Cleanup with no behaviour change: the M0 `/api/spike/*` routes (one ran `sharp` for any caller in production), the fixture guest service, `spike:check` and five unused exports were removed; the local diagnostics validation moved to the local-only `/api/diagnostics/validate`; `@hono/vercel` moved to the package that imports it; stale milestone comments were corrected. The production `private, no-store` check for guest pages moved to `e2e/security.spec.ts` (run with `E2E_BASE_URL`).
+- Docs: root `README.md` rewritten for the monorepo; `AGENTS.md` and `docs/mvp/README.md` describe the single-branch testing workflow; new `docs/TESTING.md` and `docs/RUNBOOK.md`; `ENVIRONMENT.md` §4.1 describes the tester deployment.
+
+**Open (M8 and owner actions)**
+
+- Verified Resend domain (until then only the Resend account owner receives emails), then "Confirm email" back on.
+- Separate production Supabase project and variables before a public launch; legal review of the draft pages.
+- Load test (20 sessions × 5 photos), real-phone QA, backup/restore drill, Lighthouse mobile run, separately deployed demo for the landing-page links.
+- CI trigger: `.github/workflows/ci.yml` still lists the deleted `specs/mvp` branch; the owner switches it to pushes on `main` in the GitHub UI (it can be run manually meanwhile).
+
+## M7 – Cut-feature verification, cloud integration, landing page (mostly complete)
+
+**Done**
+
+- Product has no routes, UI or endpoints for the cut features (E2E guard).
+- Security headers on every response and a per-request nonce CSP on pages, verified on a Vercel Preview (`e2e/security.spec.ts`).
+- Guest first-load JS: the Supabase auth client no longer ships to guest pages; `/i/:token` ≈ 245 KB gzip (limit 250, `npm run measure:first-load`).
+- Landing page ported from the demo ("Napravi nalog"; demo links hidden until `NEXT_PUBLIC_DEMO_URL` is set).
+- Vercel project, staging Supabase, Resend (test mode), Vercel Cron `0 1 * * *` UTC; anonymous Vercel Web Analytics (owner decision, S15 updated).
+
+**Not done**
+
+- Architecture check and real Resend delivery to allow-listed recipients on a deployment; Lighthouse mobile run; separately deployed demo; logs/metrics review on the deployment. `npm audit --omit=dev`: no high/critical, 3 moderate (frozen demo `react-router`, `i18next` fixed only in a breaking major).
+
+**Known issues**
+
+- Vercel Hobby keeps runtime logs for one hour, and product pages show no copyable error ID (only the local `/dev/diagnostics` page does), so testers report the time of an error.
+- The first Git deployment was built as Production before the project settings were corrected; `uspomena-kohl.vercel.app` now serves `main`.
+
 ## M6 – Privacy and data retention (complete)
 
 **Done**

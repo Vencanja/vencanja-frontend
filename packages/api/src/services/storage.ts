@@ -74,14 +74,6 @@ export const createSignedReadUrls = async (
   return signed;
 };
 
-/** `null` when the object does not exist. */
-export const objectInfo = async (path: string): Promise<{ size: number } | null> => {
-  const response = await fetch(objectUrl(path), { method: 'HEAD', headers: headers() });
-  if (response.status === 404 || response.status === 400) return null;
-  if (!response.ok) throw new Error(`Storage object lookup failed (${response.status}).`);
-  return { size: Number(response.headers.get('content-length') ?? 0) };
-};
-
 export const downloadObject = async (path: string): Promise<Buffer | null> => {
   const response = await fetch(objectUrl(path), { headers: headers() });
   if (response.status === 404 || response.status === 400) return null;

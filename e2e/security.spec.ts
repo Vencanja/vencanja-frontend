@@ -29,8 +29,9 @@ test('pages and the API send the security headers; the CSP nonce changes per req
   }
   expect(nonces.size).toBe(3);
   if (!BASE.startsWith('http://localhost')) {
-    // Production builds never allow eval.
+    // Production builds never allow eval, and guest pages are never shared-cached (SPEC §3.3).
     expect((await request.get('/')).headers()['content-security-policy']).not.toContain('unsafe-eval');
+    expect((await request.get('/i/seedguest001')).headers()['cache-control']).toBe('private, no-store');
   }
 
   const api = (await request.get('/api/health')).headers();

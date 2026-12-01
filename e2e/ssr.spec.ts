@@ -57,7 +57,7 @@ test('concurrent SSR renders keep locale and event wording separate and stay pri
   for (const response of [english, russian]) {
     expect(response.status()).toBe(200);
     // Dev normalizes the proxy header to `no-store`; production's exact
-    // `private, no-store` is asserted by `npm run spike:check`.
+    // `private, no-store` is asserted by e2e/security.spec.ts against a deployment.
     const cache = response.headers()['cache-control'] ?? '';
     expect(cache).toContain('no-store');
     expect(cache === 'no-store' || cache.includes('private')).toBe(true);
