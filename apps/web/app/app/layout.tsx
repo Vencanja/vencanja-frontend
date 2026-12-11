@@ -38,6 +38,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         }}
         hasPhone={Boolean(profile.phone)}
         logoutLabel={t('dashboard.logout')}
+        menuLabel={t('common:nav.mainMenu')}
+        closeLabel={t('common:close')}
         phoneCopy={{
           title: t('phone.requiredTitle'),
           text: t('phone.requiredText'),
