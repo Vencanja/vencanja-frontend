@@ -67,13 +67,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     : null;
 
   return (
-    <div className="stack" style={{ '--gap': '24px', maxWidth: 720 } as React.CSSProperties}>
+    <div className="dashboard-shell stack" style={{ '--gap': '24px' } as React.CSSProperties}>
       {retentionBar ? (
         <div
-          className="row between"
+          className="row between retention-bar"
           role="status"
           data-testid="retention-bar"
-          style={{ padding: '12px 16px', borderRadius: 12, background: '#FFF7E6', border: '1px solid #F0DDB0' }}
         >
           <span className="small">{retentionBar.text}</span>
           {retentionBar.link ? (
@@ -83,46 +82,50 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           ) : null}
         </div>
       ) : null}
-      <section className="card stack" style={{ '--gap': '10px' } as React.CSSProperties}>
-        {welcome ? <p className="muted small">{t('dashboard.welcome')}</p> : null}
-        <p className="eyebrow">{wedding.type === 'wedding' ? t('onboarding.wedding') : t('onboarding.celebration')}</p>
-        <h1 style={{ fontSize: 32 }}>{t('dashboard.hello').replace('{{names}}', names)}</h1>
-        <p data-testid="countdown" style={{ fontFamily: 'var(--serif)', fontSize: 26 }}>
-          {countdown}
-        </p>
-        <p className="small muted" data-testid="event-date">
-          {formatDate(wedding.date, locale)}
-        </p>
-
-        <div className="grid-cards" role="group" aria-label={t('dashboard:stats.label')} style={{ marginTop: 8 }}>
-          <div className="stat">
-            <span className="eyebrow">{t('dashboard:stats.invited')}</span>
-            <strong>{stats.invited}</strong>
-            <span className="xs muted">{t('dashboard:stats.invitations', { count: stats.invitations })}</span>
-          </div>
-          <div className="stat">
-            <span className="eyebrow">{t('dashboard:stats.coming')}</span>
-            <strong>{stats.coming}</strong>
-            <span className="xs muted">{t('dashboard:stats.declined', { count: stats.declined })}</span>
-          </div>
-          <div className="stat">
-            <span className="eyebrow">{t('dashboard:stats.waiting')}</span>
-            <strong>{stats.waiting}</strong>
-            <span className="xs muted">{t('dashboard:stats.opened', { count: stats.opened })}</span>
-          </div>
+      <section className="dashboard-hero card-dark" aria-labelledby="dashboard-heading">
+        <div className="dashboard-hero-copy stack" style={{ '--gap': '9px' } as React.CSSProperties}>
+          {welcome ? <p className="dashboard-welcome small">{t('dashboard.welcome')}</p> : null}
+          <p className="dashboard-eyebrow eyebrow">
+            {wedding.type === 'wedding' ? t('onboarding.wedding') : t('onboarding.celebration')}
+          </p>
+          <h1 id="dashboard-heading">{t('dashboard.hello').replace('{{names}}', names)}</h1>
+          <p className="dashboard-countdown" data-testid="countdown">
+            {countdown}
+          </p>
+          <p className="dashboard-date small" data-testid="event-date">
+            {formatDate(wedding.date, locale)}
+          </p>
         </div>
-
-        <div className="row" style={{ '--gap': '8px' } as React.CSSProperties}>
-          <a className="btn btn-secondary" href="/app/gosti">
+        <div className="dashboard-actions" aria-label={t('dashboard:stats.label')}>
+          <a className="btn dashboard-action-primary" href="/app/gosti">
             {t('dashboard:addGuests')}
           </a>
-          <a className="btn btn-secondary" href="/app/pozivnica">
+          <a className="btn dashboard-action-secondary" href="/app/pozivnica">
             {t('dashboard:editInvitation')}
           </a>
         </div>
       </section>
-      <DashboardPhotos eventId={event.id} />
-      <PhotoNotificationsCard eventId={event.id} partner1={wedding.partner1} partner2={wedding.partner2} />
+      <section className="dashboard-stats" role="group" aria-label={t('dashboard:stats.label')}>
+        <article className="dashboard-stat card">
+          <span className="eyebrow">{t('dashboard:stats.invited')}</span>
+          <strong>{stats.invited}</strong>
+          <span className="xs muted">{t('dashboard:stats.invitations', { count: stats.invitations })}</span>
+        </article>
+        <article className="dashboard-stat card">
+          <span className="eyebrow">{t('dashboard:stats.coming')}</span>
+          <strong>{stats.coming}</strong>
+          <span className="xs muted">{t('dashboard:stats.declined', { count: stats.declined })}</span>
+        </article>
+        <article className="dashboard-stat card">
+          <span className="eyebrow">{t('dashboard:stats.waiting')}</span>
+          <strong>{stats.waiting}</strong>
+          <span className="xs muted">{t('dashboard:stats.opened', { count: stats.opened })}</span>
+        </article>
+      </section>
+      <div className="dashboard-content-grid">
+        <DashboardPhotos eventId={event.id} />
+        <PhotoNotificationsCard eventId={event.id} partner1={wedding.partner1} partner2={wedding.partner2} />
+      </div>
     </div>
   );
 }

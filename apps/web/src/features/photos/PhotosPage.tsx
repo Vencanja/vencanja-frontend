@@ -163,7 +163,7 @@ export function PhotosPage({ eventId, archiveName = 'uspomena' }: { eventId: str
             <div className="row" style={{ '--gap': '8px' } as React.CSSProperties}>
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
+                className="btn btn-sm photo-action photo-action-approve"
                 disabled={!selected.length || busy}
                 onClick={() => void bulk('approved')}
               >
@@ -171,7 +171,7 @@ export function PhotosPage({ eventId, archiveName = 'uspomena' }: { eventId: str
               </button>
               <button
                 type="button"
-                className="btn btn-soft btn-sm"
+                className="btn btn-sm photo-action photo-action-hide"
                 disabled={!selected.length || busy}
                 onClick={() => void bulk('hidden')}
               >
@@ -252,43 +252,47 @@ export function PhotosPage({ eventId, archiveName = 'uspomena' }: { eventId: str
                     </span>
                   ) : null}
                 </div>
-                <div className="row" style={{ '--gap': '6px', flexWrap: 'nowrap' } as React.CSSProperties}>
+                <div className="photo-card-actions">
                   {photo.status !== 'approved' ? (
                     <button
                       type="button"
-                      className="btn btn-primary btn-sm grow"
+                      className="btn btn-sm photo-action photo-action-approve"
                       disabled={busy}
                       onClick={() => void run(() => setPhotoStatus(photo.id, 'approved'))}
                     >
+                      <Icon name="check" size={16} />
                       {t('approve')}
                     </button>
                   ) : null}
                   {photo.status !== 'hidden' ? (
                     <button
                       type="button"
-                      className="btn btn-soft btn-sm grow"
+                      className="btn btn-sm photo-action photo-action-hide"
                       disabled={busy}
                       onClick={() => void run(() => setPhotoStatus(photo.id, 'hidden'))}
                     >
+                      <Icon name="eyeOff" size={16} />
                       {t('hide')}
                     </button>
                   ) : null}
-                  <button
-                    type="button"
-                    className="icon-btn icon-btn-sm"
-                    onClick={() => void run(() => downloadOriginal(photo.id), undefined, false)}
-                    aria-label={t('download.one')}
-                  >
-                    <Icon name="download" size={16} />
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-btn icon-btn-sm"
-                    onClick={() => setToDelete(photo)}
-                    aria-label={t('deleteAria')}
-                  >
-                    <Icon name="trash" size={16} />
-                  </button>
+                  <div className="photo-card-tools">
+                    <button
+                      type="button"
+                      className="icon-btn icon-btn-sm"
+                      onClick={() => void run(() => downloadOriginal(photo.id), undefined, false)}
+                      aria-label={t('download.one')}
+                    >
+                      <Icon name="download" size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn icon-btn-sm"
+                      onClick={() => setToDelete(photo)}
+                      aria-label={t('deleteAria')}
+                    >
+                      <Icon name="trash" size={16} />
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}

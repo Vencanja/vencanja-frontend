@@ -1,4 +1,5 @@
 import {
+  businessDate,
   isEventDate,
   isValidPhone,
   MAX_CITY_LENGTH,
@@ -62,6 +63,7 @@ export const parseOnboarding = (body: OnboardingBody, locale: Language): Onboard
 
   const date = typeof body.date === 'string' ? body.date : '';
   if (!isEventDate(date)) throw new RuleViolation(type === 'wedding' ? 'dateRequired' : 'celebrationDateRequired');
+  if (date <= businessDate()) throw new RuleViolation('eventDateMustBeFuture');
 
   const phone = normalizePhone(body.phone);
   if (!isValidPhone(phone)) throw new RuleViolation('invalidPhone');

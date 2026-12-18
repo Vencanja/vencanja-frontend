@@ -55,7 +55,13 @@ const errorOf = async (response: Response): Promise<string> => {
  * headline, message and schedule with a live preview rendered by the same template
  * components the guest sees, then save through `PATCH /weddings/:id`.
  */
-export function InvitationEditor({ sampleGuestName }: { sampleGuestName?: string }) {
+export function InvitationEditor({
+  sampleGuestName,
+  sampleGuestToken,
+}: {
+  sampleGuestName?: string;
+  sampleGuestToken?: string;
+}) {
   const { t, i18n } = useTranslation('invite');
   const locale = (i18n.resolvedLanguage ?? 'sr') as 'sr' | 'en' | 'ru';
   const [wedding, setWedding] = useState<Wedding | null>(null);
@@ -145,8 +151,13 @@ export function InvitationEditor({ sampleGuestName }: { sampleGuestName?: string
           <h1>{t('editor.title')}</h1>
         </div>
         <div className="row" style={{ '--gap': '8px' }}>
-          {sampleGuestName ? (
-            <a className="btn btn-outline" href="/app/gosti">
+          {sampleGuestName && sampleGuestToken ? (
+            <a
+              className="btn btn-outline"
+              href={`/i/${encodeURIComponent(sampleGuestToken)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <Icon name="eye" size={18} /> {t('editor.openAsGuest')}
             </a>
           ) : null}

@@ -1,5 +1,6 @@
 'use client';
 
+import { businessDate } from '@uspomena/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -51,6 +52,12 @@ export type OnboardingResult = { ok: boolean; message?: string };
 const EMPTY: Draft = { type: 'wedding', partner1: '', partner2: '', occasion: '', date: '', phone: '', city: '' };
 const TOTAL_STEPS = 3;
 
+const nextBusinessDate = (): string => {
+  const date = new Date(`${businessDate()}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + 1);
+  return date.toISOString().slice(0, 10);
+};
+
 /**
  * UC-81 onboarding wizard: type → names and date → contact. "Back" keeps what was
  * entered, the data is validated again by `POST /api/onboarding`, and finishing
@@ -71,6 +78,7 @@ export function OnboardingWizard({
 }) {
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [minimumEventDate] = useState(nextBusinessDate);
   const [profile, setProfile] = useState<AuthProfile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -204,6 +212,7 @@ export function OnboardingWizard({
             <input
               className="input"
               type="date"
+              min={minimumEventDate}
               value={draft.date}
               onChange={(event) => update({ date: event.target.value })}
             />

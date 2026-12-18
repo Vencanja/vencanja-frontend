@@ -15,5 +15,5 @@ export default async function InvitationRoute() {
   if (!event) redirect('/onboarding');
 
   const guests = await listGuests(event.id);
-  return <InvitationEditor sampleGuestName={guests[0]?.name} />;
+  return <InvitationEditor sampleGuestName={guests[0]?.name} sampleGuestToken={guests[0]?.token} />;
 }

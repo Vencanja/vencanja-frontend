@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { OnboardingWizard, type OnboardingCopy } from '../src/components/auth/OnboardingWizard';
+import { businessDate } from '@uspomena/shared';
 
 const copy: OnboardingCopy = {
   title: 'Dobro došli',
@@ -48,6 +49,24 @@ const profile = {
 };
 
 describe('OnboardingWizard (UC-81)', () => {
+  it('limits wedding and celebration date pickers to dates after today', async () => {
+    render(
+      <OnboardingWizard
+        copy={copy}
+        onLoadProfile={async () => profile}
+        onSubmit={async () => ({ ok: true })}
+        onSignOut={async () => {}}
+      />,
+    );
+
+    await screen.findByText('Korak 1 od 3');
+    await userEvent.click(screen.getByRole('button', { name: 'Dalje' }));
+
+    const minDate = new Date(`${businessDate()}T00:00:00.000Z`);
+    minDate.setUTCDate(minDate.getUTCDate() + 1);
+    expect(await screen.findByLabelText('Datum venčanja')).toHaveAttribute('min', minDate.toISOString().slice(0, 10));
+  });
+
   it('walks the three steps, keeps the data on "Back" and submits the event', async () => {
     const onSubmit = vi.fn().mockResolvedValue({ ok: true });
     const onDone = vi.fn();

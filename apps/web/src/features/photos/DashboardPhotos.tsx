@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useState, type CSSProperties } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { Icon } from '@/components/Icon';
 import { FormError } from '@/components/auth/AuthShell';
 
 import { setPhotoStatus } from './actions';
@@ -66,15 +67,21 @@ export function DashboardPhotos({ eventId }: { eventId: string }) {
                 />
               </div>
               <span className="xs muted">{t('newPhotos.fromLabel', { name: photo.senderName })}</span>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 } as CSSProperties}>
+              <div className="dashboard-photo-actions">
                 <button
                   type="button"
-                  className="btn btn-primary btn-sm"
+                  className="btn btn-sm photo-action photo-action-approve"
                   onClick={() => void moderate(photo.id, 'approved')}
                 >
+                  <Icon name="check" size={16} />
                   {t('photos:approve')}
                 </button>
-                <button type="button" className="btn btn-soft btn-sm" onClick={() => void moderate(photo.id, 'hidden')}>
+                <button
+                  type="button"
+                  className="btn btn-sm photo-action photo-action-hide"
+                  onClick={() => void moderate(photo.id, 'hidden')}
+                >
+                  <Icon name="eyeOff" size={16} />
                   {t('photos:hide')}
                 </button>
               </div>

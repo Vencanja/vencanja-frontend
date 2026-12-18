@@ -129,6 +129,17 @@ describe('GuestsPage (UC-17 – UC-26)', () => {
 });
 
 describe('InvitationEditor (UC-27 – UC-32)', () => {
+  it('opens the saved invitation for the first guest in a new tab', async () => {
+    mockedFetch.mockResolvedValueOnce(json({ wedding }));
+
+    withProvider(<InvitationEditor sampleGuestName="Jelena Petrović" sampleGuestToken={guest.token} />);
+    const openAsGuest = await screen.findByRole('link', { name: 'Otvori kao gost' });
+
+    expect(openAsGuest).toHaveAttribute('href', `/i/${guest.token}`);
+    expect(openAsGuest).toHaveAttribute('target', '_blank');
+    expect(openAsGuest).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
   it('renders the 11 looks, edits the template/colour/text and saves', async () => {
     mockedFetch.mockImplementation(async (rawUrl: string, init?: RequestInit) => {
       const url = String(rawUrl ?? '');

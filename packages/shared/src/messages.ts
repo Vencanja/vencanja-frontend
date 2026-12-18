@@ -251,6 +251,11 @@ const MESSAGES = {
     en: 'Enter the wedding date.',
     ru: 'Укажите дату свадьбы.',
   },
+  eventDateMustBeFuture: {
+    sr: 'Izaberite budući datum događaja.',
+    en: 'Choose a future event date.',
+    ru: 'Выберите будущую дату события.',
+  },
   namesRequired: {
     sr: 'Unesite imena mladenaca.',
     en: "Enter the couple's names.",
