@@ -34,12 +34,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           invitation: t('app.nav.invitation'),
           photos: t('common:nav.photos'),
           bigAlbum: t('common:nav.bigAlbum'),
+          customDesign: t('common:nav.customDesign'),
           settings: t('app.nav.settings'),
         }}
         hasPhone={Boolean(profile.phone)}
         logoutLabel={t('dashboard.logout')}
         menuLabel={t('common:nav.mainMenu')}
-        closeLabel={t('common:close')}
+        closeLabel={t('common:actions.close')}
         phoneCopy={{
           title: t('phone.requiredTitle'),
           text: t('phone.requiredText'),

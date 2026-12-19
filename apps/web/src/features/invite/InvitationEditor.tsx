@@ -214,6 +214,17 @@ export function InvitationEditor({
                   </span>
                 </button>
               ))}
+              <a
+                className="card card-tight stack"
+                href="/app/custom-dizajn"
+                style={{ textAlign: 'left', textDecoration: 'none', color: 'inherit' }}
+              >
+                <strong style={{ fontWeight: 500 }}>{t('editor.customTitle')}</strong>
+                <span className="xs muted">{t('editor.customText')}</span>
+                <span className="xs" style={{ color: 'var(--green)', fontWeight: 500 }}>
+                  {t('editor.customHint')} →
+                </span>
+              </a>
             </div>
 
             <div className="stack" style={{ '--gap': '8px' }}>

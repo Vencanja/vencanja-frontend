@@ -15,6 +15,7 @@ import { authEmailRoutes } from './routes/auth-email.ts';
 import { authRoutes } from './routes/auth.ts';
 import { cronRoutes } from './routes/cron.ts';
 import { diagnosticsRoutes } from './routes/diagnostics.ts';
+import { designRequestRoutes } from './routes/design-requests.ts';
 import { guestRoutes } from './routes/guests.ts';
 import { healthRoutes } from './routes/health.ts';
 import { metricsRoutes } from './routes/metrics.ts';
@@ -46,6 +47,7 @@ app.route('/', weddingRoutes);
 app.route('/', guestRoutes);
 app.route('/', photoRoutes);
 app.route('/', notificationRoutes);
+app.route('/', designRequestRoutes);
 
 // SYS-12: the public guest API is limited by trusted IP; RSVP/notify have the stricter
 // write window on top of the general read limit. Middleware is registered before the

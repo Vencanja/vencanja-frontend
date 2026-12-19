@@ -20,10 +20,13 @@ export default async function AdminPage() {
   const { t } = await getTranslator();
   return (
     <WorkspaceShell
-      nav={[{ href: '/admin', label: t('admin.title') }]}
+      nav={[
+        { href: '/admin', label: t('admin.title') },
+        { href: '/admin/zahtevi', label: 'Custom zahtevi' },
+      ]}
       logoutLabel={t('dashboard.logout')}
       menuLabel={t('common:nav.mainMenu')}
-      closeLabel={t('common:close')}
+      closeLabel={t('common:actions.close')}
     >
       <AccountsPage
         appUrl={process.env.APP_URL ?? 'http://localhost:3000'}

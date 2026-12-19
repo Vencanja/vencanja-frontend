@@ -128,6 +128,18 @@
   "custom": {
     "title": "Custom invitation design",
     "intro": "A designer creates an invitation just for you, based on your story and colours. You get a proposal and price first, and only then confirm.",
+    "eyebrow": "Made-to-measure invitation",
+    "trackTitle": "Custom invitation",
+    "requestList": "Your requests",
+    "empty": "You have not submitted any requests yet.",
+    "designerNote": "Designer note",
+    "contact": "Contact number: {{phone}}",
+    "requestStatus": {
+      "received": "Received",
+      "in_progress": "In progress",
+      "review": "Awaiting confirmation",
+      "done": "Completed"
+    },
     "optional": "(optional)",
     "likedTitle": "Which designs do you like?",
     "likedHint": "(optional, pick several)",

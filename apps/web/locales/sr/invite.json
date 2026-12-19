@@ -130,6 +130,18 @@
   "custom": {
     "title": "Custom dizajn pozivnice",
     "intro": "Dizajner pravi pozivnicu samo za vas, po vašoj priči i bojama. Prvo dobijate predlog i cenu, a tek onda potvrđujete.",
+    "eyebrow": "Pozivnica po meri",
+    "trackTitle": "Custom pozivnica",
+    "requestList": "Vaši zahtevi",
+    "empty": "Još niste poslali nijedan zahtev.",
+    "designerNote": "Napomena dizajnera",
+    "contact": "Broj za kontakt: {{phone}}",
+    "requestStatus": {
+      "received": "Primljen",
+      "in_progress": "U izradi",
+      "review": "Čeka potvrdu",
+      "done": "Završen"
+    },
     "optional": "(opciono)",
     "likedTitle": "Koji izgledi vam se sviđaju?",
     "likedHint": "(opciono, više izbora)",

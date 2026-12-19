@@ -18,8 +18,8 @@ export function WorkspaceShell({
   children: ReactNode;
   nav: WorkspaceNavItem[];
   logoutLabel: string;
-  menuLabel: string;
-  closeLabel: string;
+  menuLabel?: string;
+  closeLabel?: string;
 }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);

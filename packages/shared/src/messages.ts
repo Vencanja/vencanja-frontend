@@ -241,6 +241,21 @@ const MESSAGES = {
     en: 'Unknown status.',
     ru: 'Неизвестный статус.',
   },
+  designDescriptionRequired: {
+    sr: 'Opišite kakvu pozivnicu želite.',
+    en: 'Describe the invitation you want.',
+    ru: 'Опишите, какое приглашение вам нужно.',
+  },
+  phoneRequiredForCustomDesign: {
+    sr: 'Za zahtev za custom pozivnicu potreban je broj telefona.',
+    en: 'A phone number is required for a custom invitation request.',
+    ru: 'Для запроса индивидуального приглашения нужен номер телефона.',
+  },
+  designRequestNotFound: {
+    sr: 'Zahtev za dizajn nije pronađen.',
+    en: 'Design request not found.',
+    ru: 'Запрос на дизайн не найден.',
+  },
   companionNotInvited: {
     sr: 'Pratilac nije na spisku pozvanih.',
     en: 'This companion is not on the invited list.',

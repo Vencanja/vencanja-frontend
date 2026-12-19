@@ -38,6 +38,19 @@ export const rsvpStatus = pgEnum('rsvp_status', ['pending', 'yes', 'no']);
 export const photoCategory = pgEnum('photo_category', ['memories', 'wedding']);
 export const photoStatus = pgEnum('photo_status', ['uploading', 'pending', 'approved', 'hidden']);
 export const emailStatus = pgEnum('email_status', ['sent', 'failed']);
+export const designRequestStatus = pgEnum('design_request_status', ['received', 'in_progress', 'review', 'done']);
+
+export type CustomInvitationRequest = {
+  style: string;
+  budget: string;
+  likedTemplateIds: string[];
+  colors: string;
+  deadline: string | null;
+  description: string;
+  contactPhone: string;
+  status: 'received' | 'in_progress' | 'review' | 'done';
+  designerNote: string;
+};
 
 export type InvitationDesign = {
   templateId: string;
@@ -114,6 +127,31 @@ export const events = pgTable(
     check('events_storage_limit_positive', sql`${t.storageLimitBytes} > 0`),
     check('events_slug_format', sql`${t.slug} ~ '^[a-z0-9-]{3,40}$'`),
   ],
+).enableRLS();
+
+export const designRequests = pgTable(
+  'design_requests',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    eventId: uuid('event_id')
+      .notNull()
+      .references(() => events.id, { onDelete: 'cascade' }),
+    style: text('style').notNull(),
+    budget: text('budget').notNull(),
+    likedTemplateIds: text('liked_template_ids')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    colors: text('colors').notNull().default(''),
+    deadline: date('deadline'),
+    description: text('description').notNull(),
+    contactPhone: text('contact_phone').notNull(),
+    status: designRequestStatus('status').notNull().default('received'),
+    designerNote: text('designer_note').notNull().default(''),
+    createdAt: timestamptz('created_at').notNull().defaultNow(),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [index('design_requests_event_created_idx').on(t.eventId, t.createdAt)],
 ).enableRLS();
 
 export const guests = pgTable(

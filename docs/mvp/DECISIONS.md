@@ -1,5 +1,12 @@
 # MVP decisions and deviations
 
+## 2026-12-18 — Custom invitation requests
+
+- Owner-approved scope change: custom invitation requests are restored to the product as a workflow between organizers and superadmins. Organizers submit style, budget, liked templates, colours, deadline and description from `/app/custom-dizajn` and the `/app/pozivnica` card.
+- The account phone is required before submission and is snapshotted on `design_requests.contact_phone`, so later phone changes do not alter the request's callback number.
+- Request statuses are `received → in_progress → review → done`; superadmins manage status and a designer note from `/admin/zahtevi`. The real backend creates no files or payment flow for this request.
+- `design_requests` cascades with its event/account deletion. Integration tests cover phone/description validation, owner listing and superadmin status/note updates.
+
 This file records architecture decisions, spec corrections and implementation deviations. Scope changes still require owner approval.
 
 ## 2026-12-01 — Testing phase: tester deployment on staging data, signup without email confirmation, cleanup

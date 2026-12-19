@@ -53,6 +53,7 @@ An organizer (a couple or a person being celebrated) opens an account themselves
 |---|---|
 | All existing features | UC-01 – UC-76 except the cut ones (§1.3), on a real backend |
 | Account | Public signup (email + password), email verification, forgot password, Google sign-in, onboarding wizard, change email and password, delete own account |
+| Custom invitations | Organizer submits a custom invitation request; superadmins view it, call the saved account phone and update status/notes |
 | Photos | Direct upload to Supabase Storage; the original is kept; the system generates a thumbnail and a web version; the organizer downloads all originals (ZIP) |
 | Email | Real sending via Resend: account emails (verification, reset, email change), "photos are ready", pre-deletion warnings; all in 3 languages |
 | Privacy | Privacy policy and terms of use, no analytics in the MVP (lean scope), automatic data deletion after the event (default 3 months, changeable per account by the superadmin), account deletion |
@@ -63,9 +64,7 @@ An organizer (a couple or a person being celebrated) opens an account themselves
 
 | What | Use cases | How |
 |---|---|---|
-| Custom invitation request | UC-33 | The "Samo vaša / Custom dizajn" card isn't ported to the editor |
 | Big-album print request | UC-50, second half of UC-51 | The "Uradite ovo za nas" button and the request-status notice aren't ported |
-| Custom design page | UC-52, UC-53 | Menu item and route `/app/custom-dizajn` aren't ported; the backend has no `design-requests` endpoints |
 | Demo data reset | UC-57 | Demo only |
 | Payments and commercial plans | – | None; accounts are free. Technical storage/abuse ceilings are still required (§8.2) and are not pricing tiers |
 | HEIC conversion, video | – | Not supported (§7.2) |
@@ -266,7 +265,7 @@ Notes:
 
 - The application explicitly sets `retention_months` from validated `RETENTION_MONTHS_DEFAULT` and `storage_limit_bytes` from `EVENT_STORAGE_LIMIT_MB_DEFAULT` (default `50`) when creating an event; SQL defaults are only safety nets. Environment variables cannot be SQL column defaults. The superadmin can subsequently change both values per account.
 - `photos.status = 'uploading'` is **never** returned to the frontend, never counted in stats and never shown in the gallery or album. Its declared `size_bytes` reserves capacity until completion or cleanup.
-- No `design_requests` table is created (out of scope).
+- `design_requests` stores custom invitation requests, their status and the admin designer note.
 - Deleting a guest keeps their photos (`guest_id = null`), as in UC-25.
 - `Guest` and `Wedding` responses keep the shape from `API.md`; the API maps columns to JSON.
 
@@ -412,7 +411,6 @@ Rules: 1–50 files per request; `type` must be `image/jpeg`, `image/png` or `im
 | GET | `/health` | public | `{ ok, version, db: 'ok' }` |
 | POST | `/diagnostics/export` | **Local only:** `DIAGNOSTICS_ENABLED=true`; otherwise `404` | Combines validated, size-limited sanitized client events with matching local traces/logs into the D17 JSON report; no arbitrary log queries |
 | GET | `/metrics` | `METRICS_ENABLED=true` + Bearer `METRICS_TOKEN`; production-disabled by default | Prometheus metrics with normalized/low-cardinality labels |
-| – | `design-requests` | – | Don't exist in the real backend (demo mock only) |
 | – | `/__mock/reset` | – | Demo mock only |
 
 ### 6.6 Prototype bugs the real backend must fix
@@ -554,7 +552,7 @@ Open questions do not block local development unless marked otherwise. **Q3 bloc
 | # | Question | Default until the owner decides |
 |---|---|---|
 | Q1 | Domain and sender address for emails | `uspomena.rs`, `Uspomena <noreply@uspomena.rs>`; the agent uses env variables `APP_URL`, `EMAIL_FROM` |
-| Q2 | Is the phone number still required now that custom design is cut? | Stays required (UC-07) |
+| Q2 | Is the phone number required for custom design requests? | Yes; it stays required for the account and is snapshotted on each request |
 | Q3 | Text of the privacy policy and terms | Draft during development (UC-87); named legal/controller details and legal review are required before public launch |
 | Q4 | A 3-month retention is short for guests who open the gallery late | Stays 3; the superadmin extends it per account |
 | Q5 | After SYS-9, can the organizer create a new event? | Not in the MVP (one event per account); they can delete the account and sign up again |

@@ -8,3 +8,4 @@ export * from './rsvp.ts';
 export * from './phone.ts';
 export * from './slug.ts';
 export * from './messages.ts';
+export * from './design-requests.ts';

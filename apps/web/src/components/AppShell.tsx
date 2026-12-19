@@ -18,11 +18,19 @@ export function AppShell({
   phoneCopy,
 }: {
   children: ReactNode;
-  nav: { dashboard: string; guests: string; invitation: string; photos: string; bigAlbum: string; settings: string };
+  nav: {
+    dashboard: string;
+    guests: string;
+    invitation: string;
+    photos: string;
+    bigAlbum: string;
+    customDesign?: string;
+    settings: string;
+  };
   hasPhone: boolean;
   logoutLabel: string;
-  menuLabel: string;
-  closeLabel: string;
+  menuLabel?: string;
+  closeLabel?: string;
   phoneCopy: PhoneRequiredCopy;
 }) {
   return (
@@ -34,6 +42,7 @@ export function AppShell({
           { href: '/app/pozivnica', label: nav.invitation },
           { href: '/app/fotografije', label: nav.photos },
           { href: '/app/veliki-album', label: nav.bigAlbum },
+          ...(nav.customDesign ? [{ href: '/app/custom-dizajn', label: nav.customDesign }] : []),
           { href: '/app/podesavanja', label: nav.settings },
         ]}
         logoutLabel={logoutLabel}
