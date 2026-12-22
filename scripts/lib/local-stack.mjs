@@ -29,10 +29,17 @@ export const fail = (message) => {
 };
 
 export const run = (command, args, options = {}) =>
-  spawnSync(command, args, { cwd: ROOT, stdio: 'inherit', ...options });
+  spawnSync(command, args, {
+    cwd: ROOT,
+    stdio: 'inherit',
+    ...(process.platform === 'win32' && ['npm', 'npm.cmd', 'npx', 'npx.cmd'].includes(command) ? { shell: true } : {}),
+    ...options,
+  });
 
 export const capture = (command, args, options = {}) =>
   execFileSync(command, args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...options });
+
+const supabaseCli = () => fileURLToPath(new URL('../../node_modules/supabase/dist/supabase.js', import.meta.url));
 
 const AUTH_HOOK_SECRET_FILE = fileURLToPath(new URL('../../supabase/.auth-hook-secret', import.meta.url));
 
@@ -62,7 +69,7 @@ export const ensureAuthHookSecret = () => {
 export const supabase = (args, options = {}) => {
   const secret = readAuthHookSecret();
   if (!secret) fail('No local auth hook secret. Run `npm run dev:bootstrap` before starting the stack.');
-  return run('npx', ['--no-install', 'supabase', ...args], {
+  return run(process.execPath, [supabaseCli(), ...args], {
     ...options,
     env: { ...supabaseEnv(), ...(options.env ?? {}) },
   });
@@ -110,7 +117,7 @@ export const supabaseEnv = () => ({ ...process.env, SUPABASE_AUTH_HOOK_SECRET: `
 
 export const supabaseStatus = () => {
   try {
-    const output = capture('npx', ['--no-install', 'supabase', 'status', '-o', 'json'], { env: supabaseEnv() });
+    const output = capture(process.execPath, [supabaseCli(), 'status', '-o', 'json'], { env: supabaseEnv() });
     const start = output.indexOf('{');
     if (start < 0) return null;
     return JSON.parse(output.slice(start));

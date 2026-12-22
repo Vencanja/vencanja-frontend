@@ -9,11 +9,8 @@ import { apiFetch } from '@/lib/diagnostics/api';
 
 type AdminDesignRequest = {
   id: string;
-  style: string;
-  budget: string;
-  likedTemplateIds: string[];
   colors: string;
-  deadline: string | null;
+  deadline: string;
   description: string;
   contactPhone: string;
   status: 'received' | 'in_progress' | 'review' | 'done';
@@ -62,6 +59,12 @@ export function DesignRequestsPage() {
   };
 
   const locale = (i18n.resolvedLanguage ?? 'sr') as 'sr' | 'en' | 'ru';
+  const statusBadgeClass = (status: AdminDesignRequest['status']) => {
+    if (status === 'done') return 'badge badge-yes';
+    if (status === 'in_progress') return 'badge badge-info';
+    if (status === 'review') return 'badge badge-pending';
+    return 'badge badge-pending';
+  };
 
   return (
     <div className="stack" style={{ '--gap': '18px' }}>
@@ -89,32 +92,43 @@ export function DesignRequestsPage() {
               </div>
               <div className="row" style={{ flexWrap: 'wrap' }}>
                 <span className="badge">{request.event.slug}</span>
-                <span className="badge">{t(`invite:custom.styles.${request.style}`)}</span>
-                <span className="badge">{t(`invite:custom.budgets.${request.budget}`)}</span>
-                {request.deadline ? <span className="badge">Do {request.deadline}</span> : null}
+                <span className="badge">Potrebno do {request.deadline}</span>
               </div>
               {request.colors ? <p className="small"><strong>Boje:</strong> {request.colors}</p> : null}
-              <p>{request.description}</p>
-              {request.likedTemplateIds.length ? (
-                <p className="small muted">Inspiracija: {request.likedTemplateIds.join(', ')}</p>
-              ) : null}
+              {request.description ? <p>{request.description}</p> : <p className="muted small">Opis nije naveden.</p>}
               <span className="xs muted">
                 {new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(request.createdAt))}
               </span>
-              <div className="row" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
-                <label className="field grow" style={{ minWidth: 220 }}>
-                  <span>Status</span>
-                  <select
-                    className="select"
-                    value={request.status}
-                    disabled={busyId === request.id}
-                    onChange={(event) => void update(request, { status: event.target.value as AdminDesignRequest['status'] })}
-                  >
-                    {(['received', 'in_progress', 'review', 'done'] as const).map((value) => (
-                      <option key={value} value={value}>{t(`invite:custom.requestStatus.${value}`)}</option>
-                    ))}
-                  </select>
-                </label>
+              <div
+                className="stack"
+                style={{
+                  '--gap': '10px',
+                  padding: '12px',
+                  borderRadius: '12px',
+                  background: 'var(--bg)',
+                  border: '1px solid var(--line)',
+                }}
+              >
+                <div className="row between" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
+                  <strong className="small">Status zahteva</strong>
+                  <span className={statusBadgeClass(request.status)}>
+                    {t(`invite:custom.requestStatus.${request.status}`)}
+                  </span>
+                </div>
+                <div className="row" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
+                  <label className="field grow" style={{ minWidth: 220 }}>
+                    <span>Promeni status</span>
+                    <select
+                      className="select"
+                      value={request.status}
+                      disabled={busyId === request.id}
+                      onChange={(event) => void update(request, { status: event.target.value as AdminDesignRequest['status'] })}
+                    >
+                      {(['received', 'in_progress', 'review', 'done'] as const).map((value) => (
+                        <option key={value} value={value}>{t(`invite:custom.requestStatus.${value}`)}</option>
+                      ))}
+                    </select>
+                  </label>
                 <label className="field grow" style={{ minWidth: 260 }}>
                   <span>Napomena organizatoru</span>
                   <input
@@ -127,6 +141,7 @@ export function DesignRequestsPage() {
                     }}
                   />
                 </label>
+                </div>
               </div>
             </article>
           ))}

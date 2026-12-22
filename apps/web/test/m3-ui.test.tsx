@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GuestsPage } from '../src/features/guests/GuestsPage';
 import { InvitationEditor } from '../src/features/invite/InvitationEditor';
 import { InvitationExperience } from '../src/features/invite/InvitationExperience';
+import { DesignRequestsPage } from '../src/features/admin/DesignRequestsPage';
 import { LocaleProvider } from '../src/lib/i18n/client';
 import { apiFetch } from '../src/lib/diagnostics/api';
 
@@ -125,6 +126,62 @@ describe('GuestsPage (UC-17 – UC-26)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Obriši Jelena Petrović' }));
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Obriši' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Gost je obrisan'));
+  });
+});
+
+describe('DesignRequestsPage (admin custom requests)', () => {
+  it('shows a readable status badge and updates status through the API', async () => {
+    const request = {
+      id: 'request-1',
+      colors: 'sage and cream',
+      deadline: '2027-04-01',
+      description: 'Illustration of our church.',
+      contactPhone: '+381641234567',
+      status: 'received' as const,
+      designerNote: '',
+      createdAt: '2026-12-19T01:00:00.000Z',
+      organizer: {
+        id: 'organizer-1',
+        email: 'ana@uspomena.test',
+        name: 'Ana i Marko',
+        phone: '+381641234567',
+      },
+      event: {
+        id: 'wedding-1',
+        type: 'wedding' as const,
+        partner1: 'Ana',
+        partner2: 'Marko',
+        occasion: '',
+        slug: 'ana-i-marko',
+      },
+    };
+
+    let displayedRequests = [request];
+    mockedFetch.mockImplementation(async (rawUrl: string, init?: RequestInit) => {
+      const url = String(rawUrl ?? '');
+      if (url === '/api/admin/design-requests' && (init?.method ?? 'GET') === 'GET') {
+        return json({ requests: displayedRequests });
+      }
+      if (url === '/api/admin/design-requests/request-1' && init?.method === 'PATCH') {
+        displayedRequests = [{ ...request, status: 'in_progress' }];
+        return json({ request: displayedRequests[0] });
+      }
+      return json({});
+    });
+
+    withProvider(<DesignRequestsPage />);
+
+    expect(await screen.findByText('Status zahteva')).toBeInTheDocument();
+    expect(screen.getAllByText('Primljen').length).toBeGreaterThan(0);
+    await userEvent.selectOptions(screen.getByLabelText('Promeni status'), 'in_progress');
+
+    await waitFor(() =>
+      expect(mockedFetch).toHaveBeenCalledWith(
+        '/api/admin/design-requests/request-1',
+        expect.objectContaining({ method: 'PATCH' }),
+      ),
+    );
+    expect(await screen.findByText('U izradi')).toBeInTheDocument();
   });
 });
 

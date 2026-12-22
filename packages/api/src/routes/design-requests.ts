@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono';
 import { desc, eq } from 'drizzle-orm';
 
 import {
+  isEventDate,
   isDesignRequestStatus,
   MAX_DESIGN_REQUEST_COLORS_LENGTH,
   MAX_DESIGN_REQUEST_DESCRIPTION_LENGTH,
@@ -17,9 +18,6 @@ import { findEventForOwner } from '../services/events.ts';
 const requestPayload = (row: typeof designRequests.$inferSelect) => ({
   id: row.id,
   eventId: row.eventId,
-  style: row.style,
-  budget: row.budget,
-  likedTemplateIds: row.likedTemplateIds,
   colors: row.colors,
   deadline: row.deadline,
   description: row.description,
@@ -32,13 +30,6 @@ const requestPayload = (row: typeof designRequests.$inferSelect) => ({
 
 const body = async (c: Context<AppEnv>): Promise<Record<string, unknown>> =>
   (((await c.req.json().catch(() => ({}))) as Record<string, unknown>) ?? {});
-
-const textField = (value: unknown, max: number): string => {
-  if (typeof value !== 'string') throw new RuleViolation('badRequest');
-  const text = value.trim();
-  if (!text || text.length > max) throw new RuleViolation('textTooLong', { max });
-  return text;
-};
 
 export const designRequestRoutes = new Hono<AppEnv>()
   .get('/weddings/:id/design-requests', async (c) => {
@@ -66,32 +57,24 @@ export const designRequestRoutes = new Hono<AppEnv>()
 
     const input = await body(c);
     const description =
-      typeof input.description === 'string' && input.description.trim().length > 0
-        ? textField(input.description, MAX_DESIGN_REQUEST_DESCRIPTION_LENGTH)
-        : (() => {
-            throw new RuleViolation('designDescriptionRequired');
-          })();
-    const style = textField(input.style, 100);
-    const budget = textField(input.budget, 100);
+      typeof input.description === 'string'
+        ? input.description.trim().slice(0, MAX_DESIGN_REQUEST_DESCRIPTION_LENGTH)
+        : '';
     const colors = typeof input.colors === 'string'
       ? input.colors.trim().slice(0, MAX_DESIGN_REQUEST_COLORS_LENGTH)
       : '';
-    const likedTemplateIds = Array.isArray(input.likedTemplateIds)
-      ? input.likedTemplateIds.filter((value): value is string =>
-          typeof value === 'string' && value.length > 0 && value.length <= 64,
-        ).slice(0, 11)
-      : [];
-    const deadline = typeof input.deadline === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.deadline)
-      ? input.deadline
-      : null;
+    if (typeof input.deadline !== 'string' || !isEventDate(input.deadline)) {
+      throw new RuleViolation('customDeadlineRequired');
+    }
+    const deadline = input.deadline;
 
     const [created] = await getDb()
       .insert(designRequests)
       .values({
         eventId: event.id,
-        style,
-        budget,
-        likedTemplateIds,
+        style: '',
+        budget: '',
+        likedTemplateIds: [],
         colors,
         deadline,
         description,

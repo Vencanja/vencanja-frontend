@@ -18,9 +18,16 @@ const apiDir = fileURLToPath(new URL('../packages/api/', import.meta.url));
 const run = (command, args, options) =>
   execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...options });
 
+const npxCommand = () => (process.platform === 'win32' ? 'npx.cmd' : 'npx');
+const npxShell = () => (process.platform === 'win32' ? { shell: true } : {});
+
 const localDatabaseUrl = () => {
   try {
-    const status = run('npx', ['--no-install', 'supabase', 'status', '-o', 'env'], { cwd: root, env: supabaseEnv() });
+    const status = run(npxCommand(), ['--no-install', 'supabase', 'status', '-o', 'env'], {
+      cwd: root,
+      env: supabaseEnv(),
+      ...npxShell(),
+    });
     const match = /^DB_URL="?([^"\n]+)"?/m.exec(status);
     if (!match?.[1]) throw new Error('DB_URL was not reported');
     return match[1];
@@ -50,10 +57,11 @@ process.stdout.write(`Applying migrations to ${describeTarget(url)}${directUrl ?
 
 let exitCode = 0;
 try {
-  execFileSync('npx', ['--no-install', 'drizzle-kit', 'migrate'], {
+  execFileSync(npxCommand(), ['--no-install', 'drizzle-kit', 'migrate'], {
     cwd: apiDir,
     env: { ...process.env, DIRECT_URL: url },
     stdio: 'inherit',
+    ...npxShell(),
   });
 } catch {
   exitCode = 1;

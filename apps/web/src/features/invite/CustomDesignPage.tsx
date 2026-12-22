@@ -5,15 +5,11 @@ import { useTranslation } from 'react-i18next';
 
 import { FormError } from '@/components/auth/AuthShell';
 import { apiFetch } from '@/lib/diagnostics/api';
-import { INVITATION_TEMPLATES } from '@/templates';
 
 type DesignRequest = {
   id: string;
-  style: string;
-  budget: string;
-  likedTemplateIds: string[];
   colors: string;
-  deadline: string | null;
+  deadline: string;
   description: string;
   contactPhone: string;
   status: 'received' | 'in_progress' | 'review' | 'done';
@@ -24,9 +20,6 @@ type DesignRequest = {
 export function CustomDesignPage({ weddingId, phone }: { weddingId: string; phone: string }) {
   const { t, i18n } = useTranslation(['invite', 'common']);
   const [requests, setRequests] = useState<DesignRequest[]>([]);
-  const [style, setStyle] = useState('romantic');
-  const [budget, setBudget] = useState('from100to200');
-  const [liked, setLiked] = useState<string[]>([]);
   const [colors, setColors] = useState('');
   const [deadline, setDeadline] = useState('');
   const [description, setDescription] = useState('');
@@ -56,11 +49,8 @@ export function CustomDesignPage({ weddingId, phone }: { weddingId: string; phon
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        style,
-        budget,
-        likedTemplateIds: liked,
         colors,
-        deadline: deadline || null,
+        deadline,
         description,
       }),
     });
@@ -74,7 +64,6 @@ export function CustomDesignPage({ weddingId, phone }: { weddingId: string; phon
     setDescription('');
     setColors('');
     setDeadline('');
-    setLiked([]);
     await load();
   };
 
@@ -98,50 +87,16 @@ export function CustomDesignPage({ weddingId, phone }: { weddingId: string; phon
         <form className="main card stack" onSubmit={submit}>
           <h2>{t('invite:custom.title')}</h2>
           <p className="muted small">{t('invite:custom.intro')}</p>
-          <div className="stack" style={{ '--gap': '8px' }}>
-            <span className="small">{t('invite:custom.likedTitle')}</span>
-            <div className="row" style={{ '--gap': '8px', flexWrap: 'wrap' }}>
-              {INVITATION_TEMPLATES.map((template) => (
-                <button
-                  type="button"
-                  key={template.id}
-                  className="btn btn-sm"
-                  aria-pressed={liked.includes(template.id)}
-                  onClick={() =>
-                    setLiked((current) =>
-                      current.includes(template.id)
-                        ? current.filter((id) => id !== template.id)
-                        : [...current, template.id],
-                    )
-                  }
-                >
-                  {t(`templates:items.${template.id}.name`)}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="row" style={{ alignItems: 'flex-start', flexWrap: 'wrap' }}>
-            <label className="field grow">
-              <span>{t('invite:custom.style')}</span>
-              <select className="select" value={style} onChange={(event) => setStyle(event.target.value)}>
-                {['romantic', 'modern', 'boho', 'editorial', 'illustration'].map((value) => (
-                  <option key={value} value={value}>{t(`invite:custom.styles.${value}`)}</option>
-                ))}
-              </select>
-            </label>
-            <label className="field grow">
-              <span>{t('invite:custom.budget')}</span>
-              <select className="select" value={budget} onChange={(event) => setBudget(event.target.value)}>
-                {['upTo50', 'from50to100', 'from100to200', 'over200'].map((value) => (
-                  <option key={value} value={value}>{t(`invite:custom.budgets.${value}`)}</option>
-                ))}
-              </select>
-            </label>
-            <label className="field grow">
-              <span>{t('invite:custom.deadline')} {t('invite:custom.optional')}</span>
-              <input className="input" type="date" value={deadline} onChange={(event) => setDeadline(event.target.value)} />
-            </label>
-          </div>
+          <label className="field">
+            <span>{t('invite:custom.deadline')} *</span>
+            <input
+              className="input"
+              type="date"
+              required
+              value={deadline}
+              onChange={(event) => setDeadline(event.target.value)}
+            />
+          </label>
           <label className="field">
             <span>{t('invite:custom.colors')} {t('invite:custom.optional')}</span>
             <input className="input" value={colors} onChange={(event) => setColors(event.target.value)} />
@@ -157,7 +112,7 @@ export function CustomDesignPage({ weddingId, phone }: { weddingId: string; phon
             />
           </label>
           <p className="small muted">{t('invite:custom.contact', { phone })}</p>
-          <button type="submit" className="btn btn-primary" disabled={busy || !phone}>
+          <button type="submit" className="btn btn-primary" disabled={busy || !phone || !deadline}>
             {busy ? t('common:actions.loading') : t('invite:custom.submit')}
           </button>
         </form>
@@ -169,14 +124,14 @@ export function CustomDesignPage({ weddingId, phone }: { weddingId: string; phon
           ) : requests.map((request) => (
             <article key={request.id} className="card stack" style={{ '--gap': '10px' }}>
               <div className="row between">
-                <strong>{t(`invite:custom.styles.${request.style}`)}</strong>
+                <strong>{t('invite:custom.trackTitle')}</strong>
                 <span className="badge badge-pending">{statusText(request.status)}</span>
               </div>
-              <p className="small">{request.description}</p>
+              {request.description ? <p className="small">{request.description}</p> : null}
               {request.designerNote ? <p className="small"><strong>{t('invite:custom.designerNote')}:</strong> {request.designerNote}</p> : null}
               <span className="xs muted">
                 {new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(request.createdAt))}
-                {' · '}{t(`invite:custom.budgets.${request.budget}`)}
+                {' · '}{t('invite:custom.deadline')}: {request.deadline}
                 {' · '}{request.contactPhone}
               </span>
             </article>

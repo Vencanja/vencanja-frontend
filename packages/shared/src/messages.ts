@@ -251,6 +251,11 @@ const MESSAGES = {
     en: 'A phone number is required for a custom invitation request.',
     ru: 'Для запроса индивидуального приглашения нужен номер телефона.',
   },
+  customDeadlineRequired: {
+    sr: 'Unesite datum do kada je pozivnica potrebna.',
+    en: 'Enter the date by which the invitation is needed.',
+    ru: 'Укажите дату, к которой нужно приглашение.',
+  },
   designRequestNotFound: {
     sr: 'Zahtev za dizajn nije pronađen.',
     en: 'Design request not found.',

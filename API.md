@@ -64,9 +64,8 @@ Photo     {
 }
 
 DesignRequest {
-  id, eventId, style, budget,
-  likedTemplateIds: string[], colors: string, deadline: 'YYYY-MM-DD' | null,
-  description, status: 'received' | 'in_progress' | 'review' | 'done',
+  id, eventId, colors: string, deadline: 'YYYY-MM-DD',
+  description: string, status: 'received' | 'in_progress' | 'review' | 'done',
   designerNote, contactPhone, createdAt, updatedAt
 }
 
@@ -142,7 +141,7 @@ Galerija mora biti otvorena, inače `409`. Gost dobija svoj lični link `…/i/:
 | Metod | Putanja | Telo | Odgovor |
 |---|---|---|---|
 | GET | `/weddings/:id/design-requests` | – | `{ requests: DesignRequest[] }` (najnoviji prvi) |
-| POST | `/weddings/:id/design-requests` | `{ style, budget, likedTemplateIds, colors, deadline, description }` | `{ request: DesignRequest }` – BE upisuje `contactPhone` sa naloga; nalog bez broja → `422 phoneRequiredForCustomDesign` |
+| POST | `/weddings/:id/design-requests` | `{ deadline, colors?, description? }` | `{ request: DesignRequest }` – datum je obavezan; BE upisuje `contactPhone` sa naloga; bez broja → `422 phoneRequiredForCustomDesign` |
 | GET | `/admin/design-requests` | – | `{ requests: DesignRequest[] }` sa organizatorom i događajem; samo superadmin |
 | PATCH | `/admin/design-requests/:id` | `{ status?, designerNote? }` | `{ request: DesignRequest }` – samo superadmin |
 

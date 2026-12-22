@@ -79,9 +79,6 @@ describe('custom invitation design requests', () => {
   it('creates a request with the account phone and lists it for the owner', async () => {
     const { token, eventId } = await organizer();
     const createdResponse = await call(`/api/weddings/${eventId}/design-requests`, 'POST', token, {
-      style: 'romantic',
-      budget: 'from100to200',
-      likedTemplateIds: ['klasik', 'botanika'],
       colors: 'sage green and cream',
       deadline: '2027-04-01',
       description: 'Illustration of our church.',
@@ -99,13 +96,12 @@ describe('custom invitation design requests', () => {
     expect(listBody.requests.map((request) => request.id)).toContain(createdBody.request.id);
   });
 
-  it('rejects an empty description and an account without a phone', async () => {
+  it('requires a deadline and rejects an account without a phone', async () => {
     const withPhone = await organizer();
     await getDb().update(profiles).set({ phone: '' }).where(eq(profiles.email, withPhone.email));
     const { token, eventId } = withPhone;
     const noPhone = await call(`/api/weddings/${eventId}/design-requests`, 'POST', token, {
-      style: 'modern',
-      budget: 'upTo50',
+      deadline: '2027-04-01',
       description: 'A modern invitation',
     });
     expect(noPhone.status).toBe(422);
@@ -116,10 +112,18 @@ describe('custom invitation design requests', () => {
       `/api/weddings/${validPhone.eventId}/design-requests`,
       'POST',
       validPhone.token,
-      { style: 'modern', budget: 'upTo50', description: '   ' },
+      { deadline: '2027-04-01', colors: '', description: '   ' },
     );
-    expect(emptyDescription.status).toBe(422);
-    expect((await emptyDescription.json()).code).toBe('designDescriptionRequired');
+    expect(emptyDescription.status).toBe(201);
+
+    const missingDeadline = await call(
+      `/api/weddings/${validPhone.eventId}/design-requests`,
+      'POST',
+      validPhone.token,
+      { description: 'Invitation without deadline' },
+    );
+    expect(missingDeadline.status).toBe(422);
+    expect((await missingDeadline.json()).code).toBe('customDeadlineRequired');
   });
 
   it('allows a superadmin to update status and designer note', async () => {
@@ -128,7 +132,7 @@ describe('custom invitation design requests', () => {
       `/api/weddings/${organizerResult.eventId}/design-requests`,
       'POST',
       organizerResult.token,
-      { style: 'boho', budget: 'over200', description: 'Natural boho invitation.' },
+      { deadline: '2027-04-15', description: 'Natural boho invitation.' },
     );
     const createBody = (await createResponse.json()) as { request: { id: string } };
 
