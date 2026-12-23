@@ -2,6 +2,8 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { DesignRequestStatus } from '@uspomena/shared';
+
 import { GuestsPage } from '../src/features/guests/GuestsPage';
 import { InvitationEditor } from '../src/features/invite/InvitationEditor';
 import { InvitationExperience } from '../src/features/invite/InvitationExperience';
@@ -137,7 +139,7 @@ describe('DesignRequestsPage (admin custom requests)', () => {
       deadline: '2027-04-01',
       description: 'Illustration of our church.',
       contactPhone: '+381641234567',
-      status: 'received' as const,
+      status: 'received' as DesignRequestStatus,
       designerNote: '',
       createdAt: '2026-12-19T01:00:00.000Z',
       organizer: {
@@ -181,7 +183,7 @@ describe('DesignRequestsPage (admin custom requests)', () => {
         expect.objectContaining({ method: 'PATCH' }),
       ),
     );
-    expect(await screen.findByText('U izradi')).toBeInTheDocument();
+    expect(await screen.findByText('U izradi', { selector: 'span.badge' })).toBeInTheDocument();
   });
 });
 
